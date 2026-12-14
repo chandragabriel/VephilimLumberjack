@@ -165,12 +165,13 @@ public final class NodeManager {
     }
 
     public List<Block> blocks(TreeNode node) {
-        World world = node.block() == null ? null : node.block().getWorld();
+        World world = org.bukkit.Bukkit.getWorld(node.worldName());
         if (world == null) return List.of();
 
         List<Block> result = new ArrayList<>();
         for (BlockKey key : nodeBlocks.getOrDefault(node.id(), List.of())) {
             if (!key.worldName().equals(world.getName())) continue;
+            if(!world.isChunkLoaded(key.x()>>4,key.z()>>4))continue;
             result.add(world.getBlockAt(key.x(), key.y(), key.z()));
         }
         return result;
@@ -211,9 +212,9 @@ public final class NodeManager {
     private List<BlockKey> captureTree(Block root) {
         if (!isLog(root.getType())) return List.of();
 
-        int scanRadius = Math.max(1, plugin.getConfig().getInt("visual.scan-radius", 7));
-        int leafRadius = Math.max(0, plugin.getConfig().getInt("visual.leaf-radius", 2));
-        int maxBlocks = Math.max(1, plugin.getConfig().getInt("visual.max-blocks", 160));
+        int scanRadius = Math.max(1, Math.min(24,plugin.getConfig().getInt("visual.scan-radius", 7)));
+        int leafRadius = Math.max(0, Math.min(4,plugin.getConfig().getInt("visual.leaf-radius", 2)));
+        int maxBlocks = Math.max(1, Math.min(512,plugin.getConfig().getInt("visual.max-blocks", 160)));
 
         Set<BlockKey> visited = new HashSet<>();
         LinkedHashSet<BlockKey> logs = new LinkedHashSet<>();

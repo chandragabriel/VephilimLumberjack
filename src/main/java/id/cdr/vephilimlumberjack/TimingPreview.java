@@ -77,6 +77,8 @@ final class TimingPreview implements Listener {
             Player player = Bukkit.getPlayer(id);
             Preview p = active.get(id);
             if (player == null || !player.isOnline()) { active.remove(id); continue; }
+            if (p == null) continue;
+            try {
             if (!valid(player, p)) { stop(player, "CANCELLED — movement"); continue; }
             if (p.job != null) {
                 String invalid = p.job.invalid(player);
@@ -93,12 +95,18 @@ final class TimingPreview implements Listener {
                     continue;
                 }
                 if (tick % 10 == 0) p.job.effect(player);
-                renderProcessing(player, p);
+                int percent=p.processing.percent(tick);
+                if(percent!=p.lastRenderedPercent||tick%20==0){renderProcessing(player,p);p.lastRenderedPercent=percent;}
                 continue;
             }
             p.engine.advance(tick);
             if (p.engine.status() != TimingEngine.Status.ACTIVE) { finish(player, p); continue; }
             render(player, p);
+            } catch(RuntimeException ex) {
+                active.remove(id);guard.put(id,tick+2);
+                plugin.getLogger().log(java.util.logging.Level.SEVERE,"Production session aborted for "+id+"; no automatic retry",ex);
+                player.sendActionBar(Component.text("Session aborted. Contact staff.",NamedTextColor.RED));
+            }
         }
     }
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
@@ -145,6 +153,12 @@ final class TimingPreview implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void teleport(PlayerTeleportEvent event) {
         if (active.containsKey(event.getPlayer().getUniqueId())) stop(event.getPlayer(), "CANCELLED — teleport");
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void move(org.bukkit.event.player.PlayerMoveEvent event){
+        Preview p=active.get(event.getPlayer().getUniqueId());
+        Location to=event.getTo();
+        if(p!=null&&to!=null&&(!to.getWorld().equals(p.origin.getWorld())||to.distanceSquared(p.origin)>0.09))stop(event.getPlayer(),"CANCELLED — movement");
     }
     @EventHandler public void death(PlayerDeathEvent event) { stop(event.getEntity(), null); }
     @EventHandler public void quit(PlayerQuitEvent event) {
@@ -218,6 +232,7 @@ final class TimingPreview implements Listener {
         final Location origin;
         final ProductionJob job;
         ProcessingGate processing;
+        int lastRenderedPercent=-1;
         long feedbackUntil;
         String feedback = "";
         Preview(TimingEngine engine, Location origin, ProductionJob job) { this.engine = engine; this.origin = origin; this.job = job; }

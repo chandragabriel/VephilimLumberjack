@@ -22,9 +22,9 @@ public final class TimberSellNpcListener implements Listener {
     private final CdrVephilimLumberjack plugin;
     private final Map<UUID,Long> lastInteraction = new HashMap<>();
     private final Set<UUID> inFlight = new HashSet<>();
-    private final Set<UUID> uncertain = new HashSet<>();
+    private final SaleJournal journal;
     private final Map<UUID,Menu> open = new HashMap<>();
-    TimberSellNpcListener(CdrVephilimLumberjack plugin) { this.plugin=plugin; }
+    TimberSellNpcListener(CdrVephilimLumberjack plugin,SaleJournal journal) { this.plugin=plugin;this.journal=journal; }
 
     private Economy economy() {
         var registration=plugin.getServer().getServicesManager().getRegistration(Economy.class);
@@ -36,7 +36,7 @@ public final class TimberSellNpcListener implements Listener {
     }
     private boolean blocked(Player player) {
         return plugin.timingPreview().blocksLegacy(player.getUniqueId()) || inFlight.contains(player.getUniqueId())
-                || uncertain.contains(player.getUniqueId());
+                || journal.blocked(player.getUniqueId());
     }
     private boolean near(Player player,NPC npc) {
         if(!npc.isSpawned() || npc.getEntity()==null) return false;
@@ -49,6 +49,7 @@ public final class TimberSellNpcListener implements Listener {
         if(prices==null)return;
         Player player=event.getClicker();
         event.setCancelled(true);
+        if(journal.blocked(player.getUniqueId())){action(player,"&cUnresolved sale. Contact staff.");return;}
         if(blocked(player)||!near(player,event.getNPC()))return;
         long now=System.currentTimeMillis();
         long delay=Math.max(0,Math.min(60000,plugin.getConfig().getLong("npc-sell.interaction-cooldown-ms",750)));
@@ -153,21 +154,30 @@ public final class TimberSellNpcListener implements Listener {
             }
             ItemStack[] after=before.clone();
             for(int slot:quote.slots())after[slot]=null;
-            String transaction=UUID.randomUUID().toString();
+            UUID transaction=UUID.randomUUID();
             String audit="tx="+transaction+" player="+id+" npc="+npc.getId()+" items="+quote.counts()+" amount="+quote.total().toPlainString();
+            try{
+                journal.prepare(id,transaction,y->{
+                    y.set("npc",npc.getId());y.set("provider",economy.getName());
+                    y.set("amount",quote.total().toPlainString());
+                    for(var entry:quote.counts().entrySet())y.set("counts."+entry.getKey(),entry.getValue());
+                    for(int slot:quote.slots())y.set("sold-slots."+slot,before[slot]);
+                });
+            }catch(java.io.IOException|RuntimeException ex){
+                plugin.getLogger().severe("FOREMAN JOURNAL FAILED "+audit+" "+ex);
+                action(player,"&cSale unavailable: journal save failed.");return;
+            }
             plugin.getLogger().info("FOREMAN PREPARED "+audit);
             inventory.setStorageContents(after);
             EconomyResponse response;
             try{response=economy.depositPlayer(player,quote.total().doubleValue());}
             catch(RuntimeException ex){
                 // A provider may throw after crediting. Never blindly refund an ambiguous payment.
-                uncertain.add(id);
                 plugin.getLogger().log(java.util.logging.Level.SEVERE,"FOREMAN UNKNOWN "+audit+"; manual reconciliation required",ex);
                 action(player,"&cPayment uncertain. Contact staff: "+transaction);
                 return;
             }
             if(response==null){
-                uncertain.add(id);
                 plugin.getLogger().severe("FOREMAN UNKNOWN "+audit+"; null response; manual reconciliation required");
                 action(player,"&cPayment uncertain. Contact staff: "+transaction);
                 return;
@@ -175,13 +185,26 @@ public final class TimberSellNpcListener implements Listener {
             if(!response.transactionSuccess()){
                 // Restore the original stacks and slots rather than recreating items and losing metadata.
                 inventory.setStorageContents(before);
+                finalizeSale(player,id,transaction,"REJECTED");
                 plugin.getLogger().warning("FOREMAN REJECTED "+audit+" error="+response.errorMessage);
                 action(player,"&cSale failed. Original items restored.");
                 return;
             }
+            if(!Double.isFinite(response.amount)||java.math.BigDecimal.valueOf(response.amount).compareTo(java.math.BigDecimal.valueOf(quote.total().doubleValue()))!=0){
+                plugin.getLogger().severe("FOREMAN UNKNOWN "+audit+"; provider credited a different amount: "+response.amount);
+                action(player,"&cPayment uncertain. Contact staff: "+transaction);return;
+            }
+            finalizeSale(player,id,transaction,"PAID");
             plugin.getLogger().info("FOREMAN PAID "+audit);
             action(player,"&aSold &f"+quote.amount()+" &7| &a+"+economy.format(quote.total().doubleValue()));
         } finally {inFlight.remove(id);}
+    }
+    private void finalizeSale(Player player,UUID id,UUID tx,String outcome){
+        try{journal.finish(id,tx,outcome);}
+        catch(java.io.IOException|RuntimeException ex){
+            plugin.getLogger().severe("FOREMAN FINALIZE FAILED "+tx+" "+outcome+" "+ex);
+            player.sendMessage(plugin.color("&cSale record requires staff review: "+tx));
+        }
     }
     private void action(Player player,String message){
         player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(plugin.color(message)));

@@ -1,3 +1,10 @@
+# 2.0.0-RC9 — Security & Performance Hardening
+
+- Persistent pending/archived sale journal with exact sold-stack evidence, fail-closed restart quarantine, and console reconciliation.
+- Vanilla processor and protected-block event guards; ordinary storage retained.
+- Per-session failure isolation, immediate movement cancellation, processing render throttling, cooldown pruning and bounded tree scan.
+- Fourteen new tests for journal, policy and pure-engine 30/50/100-session simulations.
+
 # 2.0.0-RC8 — Admin GUI & QoL
 
 - Native /lumber admin menu with paginated node/station/NPC lists, confirmation, auto IDs, prices, recipes, timing, item samples, settings and diagnostics.

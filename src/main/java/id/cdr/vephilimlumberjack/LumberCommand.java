@@ -42,11 +42,30 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
             case "status" -> handleStatus(sender);
             case "test" -> handleTest(sender, args);
             case "station" -> handleStation(sender, args);
+            case "recovery" -> handleRecovery(sender,args);
             default -> help(sender);
         }
         return true;
     }
 
+    private void handleRecovery(CommandSender sender,String[] args){
+        // Console only: reconciliation requires verifying provider and player data independently.
+        if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){ui(sender,"&cConsole only.");return;}
+        SaleJournal journal=plugin.saleJournal();
+        if(journal==null){ui(sender,"&cJournal unavailable.");return;}
+        try{
+            if(args.length==2&&args[1].equalsIgnoreCase("list")){
+                sender.sendMessage("Pending sales: "+journal.pending());return;
+            }
+            if(args.length==5&&args[1].equalsIgnoreCase("resolve")&&args[4].equals("VERIFIED")){
+                java.util.UUID player=java.util.UUID.fromString(args[2]),tx=java.util.UUID.fromString(args[3]);
+                journal.finish(player,tx,"MANUALLY_RECONCILED");
+                plugin.getLogger().warning("MANUAL SALE RECONCILIATION player="+player+" tx="+tx);
+                sender.sendMessage("Record archived; no item or money operation was performed.");return;
+            }
+            sender.sendMessage("/lumber recovery list | /lumber recovery resolve <player-uuid> <tx-uuid> VERIFIED");
+        }catch(java.io.IOException|IllegalArgumentException ex){sender.sendMessage("Recovery failed: "+ex.getMessage());}
+    }
     private void handleNode(CommandSender sender, String[] args) {
         if (!sender.hasPermission("cdrvephilimlumberjack.node")) {
             noPermission(sender);

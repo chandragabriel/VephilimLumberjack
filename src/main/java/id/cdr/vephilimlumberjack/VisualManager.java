@@ -27,6 +27,7 @@ public final class VisualManager {
     public void hideFor(Player player, TreeNode node) {
         if (!plugin.getConfig().getBoolean("visual.enabled", true)) return;
 
+        if (!player.getWorld().getName().equals(node.worldName())) return;
         List<Block> visualBlocks = plugin.nodes().blocks(node);
         Block root = node.block();
         if (visualBlocks.isEmpty() && root != null) visualBlocks = List.of(root);
@@ -37,6 +38,7 @@ public final class VisualManager {
 
         List<Location> changed = new ArrayList<>();
         for (Block block : visualBlocks) {
+            if (!block.getWorld().isChunkLoaded(block.getX() >> 4,block.getZ() >> 4)) continue;
             changed.add(block.getLocation());
 
             if (Tag.LOGS.isTagged(block.getType())) {
@@ -54,6 +56,7 @@ public final class VisualManager {
             player.sendBlockChange(block.getLocation(), block.getBlockData());
         }
 
+        if(changed.isEmpty())return;
         hiddenViews.computeIfAbsent(player.getUniqueId(), ignored -> new HashMap<>())
                 .put(node.id(), changed);
     }

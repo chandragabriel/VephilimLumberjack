@@ -19,6 +19,9 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     private int legacyTicks;
     private StationRegistry stations;
     private TimberSellNpcListener foreman;
+    private SaleJournal saleJournal;
+    SaleJournal saleJournal(){return saleJournal;}
+    private int cleanupSeconds;
     private AdminMenu adminMenu;
     AdminMenu adminMenu(){return adminMenu;}
 
@@ -61,6 +64,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
         command.setTabCompleter(lumberCommand);
 
         getServer().getPluginManager().registerEvents(new LumberListener(this), this);
+        getServer().getPluginManager().registerEvents(new ProductionProtection(this),this);
         setupTimberSellerNpc();
 
         getLogger().info("CdrVephilimLumberjack v" + getPluginMeta().getVersion() + " enabled with " + nodeManager.size() + " node(s).");
@@ -122,13 +126,16 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
         long timeout = Math.max(delay, getConfig().getLong("settings.progress-reset-ms", 5000L));
         sessions.expire(System.currentTimeMillis(), timeout);
         visualManager.tick();
+        if(++cleanupSeconds>=60){cleanupSeconds=0;cooldownManager.pruneExpired();}
     }
 
     public SessionManager sessions() { return sessions; }
     TimingPreview timingPreview() { return timingPreview; }
 
     private void setupTimberSellerNpc() {
-        foreman = new TimberSellNpcListener(this);
+        try{saleJournal=new SaleJournal(getDataFolder().toPath());}
+        catch(java.io.IOException ex){getLogger().severe("Foreman disabled: journal initialization failed: "+ex);return;}
+        foreman = new TimberSellNpcListener(this,saleJournal);
         getServer().getPluginManager().registerEvents(foreman, this);
         getLogger().info("Lumberjack Foreman enabled; Vault provider resolved at interaction time.");
     }

@@ -117,7 +117,7 @@ public final class CooldownManager {
         return active;
     }
 
-    private void pruneExpired() {
+    void pruneExpired() {
         for (UUID uuid : new HashSet<>(cooldowns.keySet())) {
             activeNodes(uuid);
         }
