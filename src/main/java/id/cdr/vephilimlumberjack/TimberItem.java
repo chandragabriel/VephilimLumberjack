@@ -58,6 +58,10 @@ public final class TimberItem {
     public ItemStack createBark(int amount) {
         return production(Material.STICK, "wood_bark", "cutting.bark-name", "&6Wood Bark", amount);
     }
+    public ItemStack createBox(int amount) {
+        return production(Material.CHEST, "wooden_box", "crafting.box-name", "&6Wooden Box", amount);
+    }
+    public boolean isBox(ItemStack item) { return hasId(item, "wooden_box"); }
     private ItemStack production(Material material, String id, String path, String fallback, int amount) {
         ItemStack item = new ItemStack(material, Math.max(1, amount));
         ItemMeta meta = item.getItemMeta();
@@ -70,7 +74,7 @@ public final class TimberItem {
     }
     public boolean isPlanks(ItemStack item) { return hasId(item, "wood_planks"); }
     public boolean isBark(ItemStack item) { return hasId(item, "wood_bark"); }
-    public boolean isProduction(ItemStack item) { return isPile(item) || isPlanks(item) || isBark(item); }
+    public boolean isProduction(ItemStack item) { return isPile(item) || isPlanks(item) || isBark(item) || isBox(item); }
     private boolean hasId(ItemStack item, String id) {
         return item != null && item.hasItemMeta() && id.equals(item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING));
     }

@@ -40,12 +40,11 @@ public final class LumberListener implements Listener {
         if (station != null) {
             event.setCancelled(true);
             if (event.getHand() != EquipmentSlot.HAND || interactAction != Action.RIGHT_CLICK_BLOCK) return;
-            if (station.stage() != TimingEngine.Stage.CUTTING) return;
             Player worker = event.getPlayer();
-            CuttingJob job = new CuttingJob(plugin, station, block.getLocation());
+            StationJob job = new StationJob(plugin, station, block.getLocation());
             String reason = job.ready(worker);
             if (reason != null) { action(worker, plugin.color("&c" + reason)); return; }
-            plugin.timingPreview().startCutting(worker, job);
+            plugin.timingPreview().startStation(worker, job);
             return;
         }
         if (event.getHand() != null && event.getHand() != EquipmentSlot.HAND) return;

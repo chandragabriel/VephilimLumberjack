@@ -56,12 +56,22 @@ final class StationRegistry {
     Station get(Block block) { return byPosition.get(Position.of(block)); }
     List<String> ids() { return List.copyOf(byId.keySet()); }
     int size() { return byId.size(); }
+    List<Station> all() { return List.copyOf(byId.values()); }
+    static TimingEngine.Stage stageFor(Material material) {
+        if (material == Material.STONECUTTER) return TimingEngine.Stage.CUTTING;
+        if (material == Material.FLETCHING_TABLE) return TimingEngine.Stage.CRAFTING;
+        return null;
+    }
     boolean create(String raw, Block block) throws IOException {
+        return create(raw, Position.of(block), stageFor(block.getType()));
+    }
+    boolean create(String raw, Position p, TimingEngine.Stage stage) throws IOException {
         String id = raw.toLowerCase(Locale.ROOT);
-        Position p = Position.of(block);
-        if (!validId(id) || byId.containsKey(id) || byPosition.containsKey(p) || block.getType() != Material.STONECUTTER) return false;
+        if (!validId(id) || byId.containsKey(id) || byPosition.containsKey(p)
+                || p.world() == null || p.world().isBlank()
+                || (stage != TimingEngine.Stage.CUTTING && stage != TimingEngine.Stage.CRAFTING)) return false;
         Map<String, Station> next = new LinkedHashMap<>(byId);
-        Station station = new Station(id, p, TimingEngine.Stage.CUTTING);
+        Station station = new Station(id, p, stage);
         next.put(id, station);
         persist(next);
         byId = next;

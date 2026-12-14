@@ -170,19 +170,23 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
             switch (args[1].toLowerCase(Locale.ROOT)) {
                 case "create" -> {
                     if (!(sender instanceof Player player) || args.length != 3) {
-                        ui(sender, "&eLook at a Stonecutter and use /lumber station create <id>"); return;
+                        ui(sender, "&eLook at a Stonecutter or Fletching Table; /lumber station create <id>"); return;
                     }
                     Block block = player.getTargetBlockExact(6);
-                    if (block == null || block.getType() != org.bukkit.Material.STONECUTTER) {
-                        ui(sender, "&cLook at a Stonecutter."); return;
+                    if (block == null || StationRegistry.stageFor(block.getType()) == null) {
+                        ui(sender, "&cLook at a Stonecutter or Fletching Table."); return;
                     }
-                    ui(sender, plugin.stations().create(args[2], block) ? "&aCutting station registered." : "&cInvalid or duplicate station ID/position.");
+                    ui(sender, plugin.stations().create(args[2], block)
+                            ? "&a" + StationRegistry.stageFor(block.getType()).name() + " station registered."
+                            : "&cInvalid or duplicate station ID/position.");
                 }
                 case "remove" -> {
                     if (args.length != 3) { ui(sender, "&e/lumber station remove <id>"); return; }
                     ui(sender, plugin.stations().remove(args[2]) ? "&aStation removed." : "&cStation not found.");
                 }
-                case "list" -> ui(sender, "&6Stations: &f" + String.join(", ", plugin.stations().ids()));
+                case "list" -> ui(sender, "&6Stations: &f" + plugin.stations().all().stream()
+                        .map(station -> station.id() + " [" + station.stage().name() + "]")
+                        .collect(Collectors.joining(", ")));
                 default -> ui(sender, "&e/lumber station <create|remove|list> [id]");
             }
         } catch (java.io.IOException ex) {

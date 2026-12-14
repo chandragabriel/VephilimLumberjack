@@ -1,3 +1,11 @@
+# 2.0.0-RC5 — Crafting Station
+
+- Register Fletching Tables using the existing station command; automatic stage detection and typed listings.
+- Refactor CuttingJob into shared StationJob for cutting and crafting recipes.
+- Craft 32 tagged Wood Planks into 2 tagged Wooden Boxes after twelve seconds of processing by default.
+- Reuse copy-on-write inventory planning and one-shot completion; independent player sessions.
+- Preserve all legacy item identities and station data; add twelve tests covering recipe chains and station persistence.
+
 # 2.0.0-RC4 — Cutting Station
 
 - Registered persistent Stonecutter workstations and staff setup commands.

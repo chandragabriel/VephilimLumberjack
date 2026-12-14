@@ -2,6 +2,10 @@
 
 MMORPG-style lumber gathering for Vephilim Roleplay.
 
+## 2.0.0-RC5 — Crafting Station
+
+Place a Fletching Table, aim at it, and run /lumber station create carpenter_01. The same command automatically recognizes Stonecutters and Fletching Tables; old IDs and positions stay unchanged. /lumber station list includes station type. Right-click with 32 tagged Wood Planks in storage, complete three timing checks, and remain still for twelve seconds to receive two tagged Wooden Boxes. The shared StationJob and InventoryPlan validate the full recipe before starting and again before completion. Input is not consumed until the full output fits. Wooden Box uses a CHEST base material with the wooden_box PDC identity; normal block placement and crafting-grid use are blocked. It is not accepted by the legacy Timber seller. Existing config inherits crafting defaults; copy the new crafting section to customize. All production stages are implemented; native HUD, prices for new products, crash recovery and complete vanilla conversion protection remain planned for subsequent RCs. Runtime qualification is still required.
+
 ## 2.0.0-RC4 — Cutting Station
 
 Place a Stonecutter, aim at it and run /lumber station create sawmill_01 as an admin. Use /lumber station list or /lumber station remove sawmill_01. Registered stations persist in stations.yml, block vanilla interaction and player block breaking, and allow independent jobs for multiple players. Unregistered stonecutters retain vanilla behavior. Right-click to begin with 16 tagged Pile of Logs anywhere in storage; three successful timing checks and eight seconds of processing produce 48 Wood Planks and 3 Wood Bark. Input is not reserved or consumed until completion; the inventory is re-planned at completion and replaced only if the full recipe fits. Cancellation, missing input or full inventory does not consume materials. Native HUD and legacy commands remain. Outputs are tagged and not sold by the legacy Timber seller. Existing YAML inherits the new cutting defaults; copy the section from bundled config to customize. This is not crash-atomic across disk and inventory; vanilla conversion hardening, full transaction recovery and runtime qualification remain later work.
@@ -87,7 +91,7 @@ Each Citizens NPC ID may use a different price. `/lumber reload` applies configu
 mvn clean package
 ```
 
-Output: `target/CdrVephilimLumberjack-2.0.0-RC4.jar`
+Output: `target/CdrVephilimLumberjack-2.0.0-RC5.jar`
 
 ## License
 

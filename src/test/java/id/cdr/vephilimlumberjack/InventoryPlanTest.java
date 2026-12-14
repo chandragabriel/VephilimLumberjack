@@ -68,4 +68,37 @@ class InventoryPlanTest {
         assertEquals(plan(original).slots(),plan(original).slots());
         assertEquals(new Stack("logs",16),original[0]);
     }
+    private InventoryPlan.Result<Stack> craft(Stack... slots) {
+        return InventoryPlan.plan(Arrays.asList(slots), item -> item.id().equals("planks"), 32,
+                List.of(new Stack("box", 2)), OPS);
+    }
+    @Test void craftsExactPlanksIntoBoxes() {
+        var r = craft(new Stack("planks", 32));
+        assertTrue(r.success());
+        assertEquals(List.of(new Stack("box", 2)), r.slots());
+    }
+    @Test void craftPreservesRemainingPlanksAndBark() {
+        var r = craft(new Stack("planks", 48), new Stack("bark", 3), null);
+        assertTrue(r.success());
+        assertEquals(List.of(new Stack("planks", 16), new Stack("bark", 3), new Stack("box", 2)), r.slots());
+    }
+    @Test void craftRejectsVanillaPlanks() {
+        assertEquals(InventoryPlan.Failure.MISSING_INPUT, craft(new Stack("vanilla_planks", 64)).failure());
+    }
+    @Test void craftWithNoSpaceLeavesInputUnchanged() {
+        Stack[] original = {new Stack("planks", 48), new Stack("bark", 64)};
+        assertEquals(InventoryPlan.Failure.NO_SPACE, craft(original).failure());
+        assertArrayEquals(new Stack[]{new Stack("planks", 48), new Stack("bark", 64)}, original);
+    }
+    @Test void fullProductionChainConservesRecipeAmounts() {
+        var cut = plan(new Stack("logs", 16), null, null);
+        assertTrue(cut.success());
+        var crafted = craft(cut.slots().toArray(Stack[]::new));
+        assertTrue(crafted.success());
+        assertEquals(List.of(new Stack("planks", 16), new Stack("bark", 3), new Stack("box", 2)), crafted.slots());
+    }
+    @Test void revalidationRejectsInputRemovedMidSession() {
+        assertTrue(craft(new Stack("planks", 32)).success());
+        assertEquals(InventoryPlan.Failure.MISSING_INPUT, craft(new Stack("planks", 31)).failure());
+    }
 }

@@ -86,3 +86,10 @@ cutting:
   processing-seconds: 8
   planks-name: '&6Wood Planks'
   bark-name: '&6Wood Bark'
+
+# Crafting Station recipe (registered Fletching Tables).
+crafting:
+  input-planks: 32
+  output-boxes: 2
+  processing-seconds: 12
+  box-name: '&6Wooden Box'

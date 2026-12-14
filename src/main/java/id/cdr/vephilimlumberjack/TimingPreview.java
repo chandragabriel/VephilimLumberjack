@@ -40,8 +40,8 @@ final class TimingPreview implements Listener {
     void startChopping(Player player, ChoppingJob job) {
         start(player, TimingEngine.Stage.CHOPPING, job);
     }
-    void startCutting(Player player, CuttingJob job) {
-        start(player, TimingEngine.Stage.CUTTING, job);
+    void startStation(Player player, StationJob job) {
+        start(player, job.stage(), job);
     }
     private void start(Player player, TimingEngine.Stage stage, ProductionJob job) {
         stop(player, null);
