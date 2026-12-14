@@ -1,139 +1,195 @@
 package id.cdr.vephilimlumberjack;
 
 import net.citizensnpcs.api.event.NPCRightClickEvent;
+import net.citizensnpcs.api.npc.NPC;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
-import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
+import java.util.*;
 
 public final class TimberSellNpcListener implements Listener {
     private final CdrVephilimLumberjack plugin;
-    private final Economy economy;
-    private final Map<UUID, Long> lastInteraction = new HashMap<>();
+    private final Map<UUID,Long> lastInteraction = new HashMap<>();
+    private final Set<UUID> inFlight = new HashSet<>();
+    private final Set<UUID> uncertain = new HashSet<>();
+    private final Map<UUID,Menu> open = new HashMap<>();
+    TimberSellNpcListener(CdrVephilimLumberjack plugin) { this.plugin=plugin; }
 
-    public TimberSellNpcListener(CdrVephilimLumberjack plugin, Economy economy) {
-        this.plugin = plugin;
-        this.economy = economy;
+    private Economy economy() {
+        var registration=plugin.getServer().getServicesManager().getRegistration(Economy.class);
+        return registration==null?null:registration.getProvider();
     }
-
-    @EventHandler(priority = EventPriority.NORMAL)
+    private ForemanPrices prices(int npcId) {
+        if(!plugin.getConfig().getBoolean("npc-sell.enabled",true)) return null;
+        return ForemanPrices.read(plugin.getConfig().getConfigurationSection("npc-sell.npcs"),npcId);
+    }
+    private boolean blocked(Player player) {
+        return plugin.timingPreview().blocksLegacy(player.getUniqueId()) || inFlight.contains(player.getUniqueId())
+                || uncertain.contains(player.getUniqueId());
+    }
+    private boolean near(Player player,NPC npc) {
+        if(!npc.isSpawned() || npc.getEntity()==null) return false;
+        var location=npc.getEntity().getLocation();
+        return player.getWorld().equals(location.getWorld()) && player.getLocation().distanceSquared(location)<=36;
+    }
+    @EventHandler(priority=EventPriority.NORMAL,ignoreCancelled=true)
     public void onNpcRightClick(NPCRightClickEvent event) {
-        if (!plugin.getConfig().getBoolean("npc-sell.enabled", true)) return;
-
-        double pricePerTimber = priceForNpc(event.getNPC().getId());
-        if (pricePerTimber == Double.NEGATIVE_INFINITY) return;
-
-        Player player = event.getClicker();
+        ForemanPrices prices=prices(event.getNPC().getId());
+        if(prices==null)return;
+        Player player=event.getClicker();
         event.setCancelled(true);
-
-        long now = System.currentTimeMillis();
-        long delay = Math.max(0L, plugin.getConfig().getLong("npc-sell.interaction-cooldown-ms", 750L));
-        long previous = lastInteraction.getOrDefault(player.getUniqueId(), 0L);
-        if (now - previous < delay) return;
-        lastInteraction.put(player.getUniqueId(), now);
-
-        if (!Double.isFinite(pricePerTimber) || pricePerTimber <= 0.0D) {
-            action(player, plugin.message("messages.npc-invalid-price",
-                    "&cNPC pembeli Timber ini belum memiliki harga yang valid."));
-            return;
-        }
-
-        int timberAmount = countTimber(player);
-        if (timberAmount <= 0) {
-            action(player, plugin.message("messages.npc-no-timber",
-                    "&eKamu tidak memiliki Vephilim Timber untuk dijual."));
-            return;
-        }
-
-        int removedAmount = removeAllTimber(player);
-        if (removedAmount <= 0) {
-            action(player, plugin.message("messages.npc-no-timber",
-                    "&eKamu tidak memiliki Vephilim Timber untuk dijual."));
-            return;
-        }
-
-        double total = pricePerTimber * removedAmount;
-        EconomyResponse response = economy.depositPlayer(player, total);
-        if (!response.transactionSuccess()) {
-            returnTimber(player, removedAmount);
-            plugin.getLogger().warning("Failed to pay Timber sale for " + player.getName()
-                    + ": " + response.errorMessage);
-            action(player, plugin.message("messages.npc-sale-failed",
-                    "&cPenjualan gagal. Timber kamu sudah dikembalikan."));
-            return;
-        }
-
-        action(player, plugin.message("messages.npc-sold",
-                        "&aTerjual &f{amount} Timber &7| &a+{money}")
-                .replace("{amount}", String.valueOf(removedAmount))
-                .replace("{money}", economy.format(total)));
+        if(blocked(player)||!near(player,event.getNPC()))return;
+        long now=System.currentTimeMillis();
+        long delay=Math.max(0,Math.min(60000,plugin.getConfig().getLong("npc-sell.interaction-cooldown-ms",750)));
+        if(now-lastInteraction.getOrDefault(player.getUniqueId(),0L)<delay)return;
+        lastInteraction.put(player.getUniqueId(),now);
+        Economy economy=economy();
+        if(economy==null){action(player,"&cEconomy unavailable.");return;}
+        if(prices.prices().isEmpty()){action(player,"&cNPC has no valid prices.");return;}
+        if(prices.menu()) show(player,event.getNPC(),prices,economy);
+        else sell(player,event.getNPC(),SalePlan.LEGACY,null);
     }
-
-    private double priceForNpc(int npcId) {
-        ConfigurationSection npcs = plugin.getConfig().getConfigurationSection("npc-sell.npcs");
-        if (npcs == null) return Double.NEGATIVE_INFINITY;
-
-        String key = String.valueOf(npcId);
-        if (!npcs.contains(key)) return Double.NEGATIVE_INFINITY;
-
-        Object raw = npcs.get(key);
-        if (raw instanceof Number number) {
-            return number.doubleValue();
-        }
-
-        ConfigurationSection section = npcs.getConfigurationSection(key);
-        if (section == null) return Double.NaN;
-        if (!section.getBoolean("enabled", true)) return Double.NEGATIVE_INFINITY;
-        return section.getDouble("price-per-timber", Double.NaN);
+    private SalePlan.Quote quote(ItemStack[] storage, ForemanPrices prices,String selected,Economy economy) {
+        return SalePlan.quote(Arrays.asList(storage),plugin.timber()::saleId,ItemStack::getAmount,
+                prices.prices(),selected,economy.fractionalDigits());
     }
-
-    private int countTimber(Player player) {
-        int total = 0;
-        for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (plugin.timber().isTimber(item)) total += item.getAmount();
+    private void show(Player player,NPC npc,ForemanPrices prices,Economy economy) {
+        Menu menu=new Menu(player.getUniqueId(),npc);
+        menu.inventory=Bukkit.createInventory(menu,27,"Lumberjack Foreman");
+        ItemStack[] storage=player.getInventory().getStorageContents();
+        for(int i=0;i<SalePlan.PRODUCTS.size();i++){
+            String id=SalePlan.PRODUCTS.get(i);
+            var quote=quote(storage,prices,id,economy);
+            int slot=10+i;
+            menu.quotes.put(slot,quote);
+            menu.inventory.setItem(slot,button(label(id),quote,economy,false));
         }
-        return total;
+        var all=quote(storage,prices,SalePlan.ALL,economy);
+        menu.quotes.put(22,all);
+        menu.inventory.setItem(22,button("Sell All",all,economy,true));
+        open.put(player.getUniqueId(),menu);
+        player.openInventory(menu.inventory);
     }
-
-    private int removeAllTimber(Player player) {
-        PlayerInventory inventory = player.getInventory();
-        ItemStack[] storage = inventory.getStorageContents();
-        int total = 0;
-
-        for (int i = 0; i < storage.length; i++) {
-            ItemStack item = storage[i];
-            if (!plugin.timber().isTimber(item)) continue;
-            total += item.getAmount();
-            storage[i] = null;
+    private ItemStack button(String title,SalePlan.Quote quote,Economy economy,boolean all) {
+        ItemStack item=new ItemStack(quote.state()==SalePlan.State.READY?(all?Material.GOLD_INGOT:Material.PAPER):Material.GRAY_DYE);
+        ItemMeta meta=item.getItemMeta();
+        meta.setDisplayName(plugin.color("&6"+title));
+        meta.setLore(List.of(plugin.color(quote.state()==SalePlan.State.READY
+                ? "&7Amount: &f"+quote.amount()+" &7| &a"+economy.format(quote.total().doubleValue())
+                : "&7Unavailable / no eligible items"),plugin.color("&eClick to sell this quoted selection.")));
+        item.setItemMeta(meta);return item;
+    }
+    private String label(String id) {
+        return switch(id) {
+            case "pile_of_logs" -> "Pile of Logs";
+            case "wood_planks" -> "Wood Planks";
+            case "wood_bark" -> "Wood Bark";
+            case "wooden_box" -> "Wooden Box";
+            default -> "Vephilim Timber";
+        };
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=false)
+    public void click(InventoryClickEvent event) {
+        if(!(event.getView().getTopInventory().getHolder() instanceof Menu menu))return;
+        event.setCancelled(true);
+        if(!(event.getWhoClicked() instanceof Player player) || !menu.owner.equals(player.getUniqueId())
+                || open.get(player.getUniqueId())!=menu || event.getClick()!=org.bukkit.event.inventory.ClickType.LEFT)return;
+        int slot=event.getRawSlot();
+        var expected=menu.quotes.get(slot);
+        if(expected==null||expected.state()!=SalePlan.State.READY||menu.used)return;
+        menu.used=true;
+        // InventoryClickEvent must not close/open an inventory inside the event itself.
+        plugin.getServer().getScheduler().runTask(plugin,()->{
+            if(!player.isOnline()||open.get(player.getUniqueId())!=menu
+                    ||player.getOpenInventory().getTopInventory().getHolder()!=menu)return;
+            player.closeInventory();
+            String selected=slot==22?SalePlan.ALL:SalePlan.PRODUCTS.get(slot-10);
+            sell(player,menu.npc,selected,expected);
+        });
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=false)
+    public void drag(InventoryDragEvent event) {
+        if(event.getView().getTopInventory().getHolder() instanceof Menu)event.setCancelled(true);
+    }
+    @EventHandler public void close(org.bukkit.event.inventory.InventoryCloseEvent event) {
+        if(event.getView().getTopInventory().getHolder() instanceof Menu menu)open.remove(menu.owner,menu);
+    }
+    @EventHandler public void quit(PlayerQuitEvent event) {
+        UUID id=event.getPlayer().getUniqueId();lastInteraction.remove(id);open.remove(id);
+    }
+    void closeMenus() {
+        for(UUID id:new ArrayList<>(open.keySet())){
+            Player player=Bukkit.getPlayer(id);
+            if(player!=null&&player.getOpenInventory().getTopInventory().getHolder() instanceof Menu)player.closeInventory();
         }
-
-        inventory.setStorageContents(storage);
-        return total;
+        open.clear();
     }
-
-    private void returnTimber(Player player, int amount) {
-        int remaining = amount;
-        while (remaining > 0) {
-            int stackAmount = Math.min(64, remaining);
-            Map<Integer, ItemStack> leftover = player.getInventory().addItem(plugin.timber().create(stackAmount));
-            for (ItemStack item : leftover.values()) {
-                player.getWorld().dropItemNaturally(player.getLocation(), item);
+    private void sell(Player player,NPC npc,String selected,SalePlan.Quote expected) {
+        UUID id=player.getUniqueId();
+        if(blocked(player)||!near(player,npc))return;
+        if(!inFlight.add(id))return;
+        try{
+            Economy economy=economy();
+            ForemanPrices prices=prices(npc.getId());
+            if(economy==null||prices==null||(expected!=null&&!prices.menu())){action(player,"&cSale unavailable.");return;}
+            PlayerInventory inventory=player.getInventory();
+            ItemStack[] before=inventory.getStorageContents();
+            for(int i=0;i<before.length;i++)if(before[i]!=null)before[i]=before[i].clone();
+            var quote=quote(before,prices,selected,economy);
+            if(quote.state()!=SalePlan.State.READY){action(player,"&eNo eligible items or invalid sale total.");return;}
+            if(expected!=null&&(!expected.counts().equals(quote.counts())||expected.total().compareTo(quote.total())!=0)){
+                action(player,"&eQuote changed. Reopen the Foreman.");return;
             }
-            remaining -= stackAmount;
-        }
+            ItemStack[] after=before.clone();
+            for(int slot:quote.slots())after[slot]=null;
+            String transaction=UUID.randomUUID().toString();
+            String audit="tx="+transaction+" player="+id+" npc="+npc.getId()+" items="+quote.counts()+" amount="+quote.total().toPlainString();
+            plugin.getLogger().info("FOREMAN PREPARED "+audit);
+            inventory.setStorageContents(after);
+            EconomyResponse response;
+            try{response=economy.depositPlayer(player,quote.total().doubleValue());}
+            catch(RuntimeException ex){
+                // A provider may throw after crediting. Never blindly refund an ambiguous payment.
+                uncertain.add(id);
+                plugin.getLogger().log(java.util.logging.Level.SEVERE,"FOREMAN UNKNOWN "+audit+"; manual reconciliation required",ex);
+                action(player,"&cPayment uncertain. Contact staff: "+transaction);
+                return;
+            }
+            if(response==null){
+                uncertain.add(id);
+                plugin.getLogger().severe("FOREMAN UNKNOWN "+audit+"; null response; manual reconciliation required");
+                action(player,"&cPayment uncertain. Contact staff: "+transaction);
+                return;
+            }
+            if(!response.transactionSuccess()){
+                // Restore the original stacks and slots rather than recreating items and losing metadata.
+                inventory.setStorageContents(before);
+                plugin.getLogger().warning("FOREMAN REJECTED "+audit+" error="+response.errorMessage);
+                action(player,"&cSale failed. Original items restored.");
+                return;
+            }
+            plugin.getLogger().info("FOREMAN PAID "+audit);
+            action(player,"&aSold &f"+quote.amount()+" &7| &a+"+economy.format(quote.total().doubleValue()));
+        } finally {inFlight.remove(id);}
     }
-
-    private void action(Player player, String legacyColoredText) {
-        player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(legacyColoredText));
+    private void action(Player player,String message){
+        player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(plugin.color(message)));
+    }
+    private static final class Menu implements InventoryHolder {
+        final UUID owner;final NPC npc;final Map<Integer,SalePlan.Quote> quotes=new HashMap<>();
+        Inventory inventory;boolean used;
+        Menu(UUID owner,NPC npc){this.owner=owner;this.npc=npc;}
+        public Inventory getInventory(){return inventory;}
     }
 }

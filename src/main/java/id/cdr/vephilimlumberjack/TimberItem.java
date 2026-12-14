@@ -82,6 +82,10 @@ public final class TimberItem {
     public boolean isBox(ItemStack item) { return "wooden_box".equals(productionId(item)); }
     public boolean isProduction(ItemStack item) { return productionId(item) != null; }
 
+    String saleId(ItemStack item) {
+        if (isTimber(item)) return SalePlan.LEGACY;
+        return productionId(item);
+    }
     public boolean isTimber(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return false;
         String id = item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING);

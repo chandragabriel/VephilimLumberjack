@@ -1,3 +1,10 @@
+# 2.0.0-RC7 — Economy & NPC Foreman
+
+- Per-NPC opt-in product prices, individual/sell-all menu, legacy direct Timber compatibility.
+- Exact storage quote and revalidation; single-use click and in-flight guard.
+- Vault provider lookup at sale time, original stack restoration on explicit rejection, diagnostic audit and ambiguous-payment quarantine.
+- 13 new pricing/quote/config tests; no active default production prices.
+
 # 2.0.0-RC6 — Custom HUD & Immersive Visuals
 
 - Optional ItemsAdder CustomStack API bridge for all four production items; exact IDs and legacy PDC support.

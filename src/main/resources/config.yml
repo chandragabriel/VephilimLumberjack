@@ -41,6 +41,17 @@ npc-sell:
   #     price-per-timber: 250.0
   #   '27':
   #     price-per-timber: 300.0
+  # New Foreman menu: use prices per item (Vareon). Zero disables a product.
+  # No production price is enabled by default. Example only, balance before use:
+  # npcs:
+  #   '12':
+  #     enabled: true
+  #     prices:
+  #       vephilim_timber: 0
+  #       pile_of_logs: 0
+  #       wood_planks: 0
+  #       wood_bark: 0
+  #       wooden_box: 0
   npcs: {}
 
 messages:

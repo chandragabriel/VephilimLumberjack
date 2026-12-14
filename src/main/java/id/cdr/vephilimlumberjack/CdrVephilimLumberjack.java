@@ -18,6 +18,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     private TimingPreview timingPreview;
     private int legacyTicks;
     private StationRegistry stations;
+    private TimberSellNpcListener foreman;
 
     @Override
     public void onEnable() {
@@ -64,6 +65,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     @Override
     public void onDisable() {
         if (sessionTicker != null) sessionTicker.cancel();
+        if (foreman != null) foreman.closeMenus();
         if (timingPreview != null) timingPreview.clear();
         sessions.clear();
         if (visualManager != null) getServer().getOnlinePlayers().forEach(visualManager::restoreAll);
@@ -73,6 +75,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
 
     public boolean reloadPlugin() {
         if (!prepareData() || !loadStations()) return false;
+        if (foreman != null) foreman.closeMenus();
         timingPreview.clear();
         sessions.clear();
         getServer().getOnlinePlayers().forEach(visualManager::restoreAll);
@@ -119,15 +122,9 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     TimingPreview timingPreview() { return timingPreview; }
 
     private void setupTimberSellerNpc() {
-        RegisteredServiceProvider<Economy> registration = getServer().getServicesManager().getRegistration(Economy.class);
-        if (registration == null || registration.getProvider() == null) {
-            getLogger().warning("Vault ditemukan tetapi tidak ada Economy provider. Timber seller NPC dinonaktifkan.");
-            return;
-        }
-
-        getServer().getPluginManager().registerEvents(
-                new TimberSellNpcListener(this, registration.getProvider()), this);
-        getLogger().info("Timber seller NPC system enabled through Citizens + Vault.");
+        foreman = new TimberSellNpcListener(this);
+        getServer().getPluginManager().registerEvents(foreman, this);
+        getLogger().info("Lumberjack Foreman enabled; Vault provider resolved at interaction time.");
     }
 
     public NodeManager nodes() {
