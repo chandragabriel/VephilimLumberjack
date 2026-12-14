@@ -45,12 +45,13 @@ final class TimingPreview implements Listener {
         start(player, job.stage(), job);
     }
     private void start(Player player, TimingEngine.Stage stage, ProductionJob job) {
+        if(player.isInsideVehicle()){player.sendActionBar(Component.text("Dismount before working.",NamedTextColor.RED));return;}
         stop(player, null);
         plugin.sessions().cancel(player.getUniqueId());
         String prefix = "timing." + stage.name().toLowerCase(java.util.Locale.ROOT) + ".";
         int duration = setting(prefix, "duration-seconds", 15, 1, 120) * 20;
-        int min = setting(prefix, "traverse-min-ticks", 24, 10, 120);
-        int max = Math.max(min, setting(prefix, "traverse-max-ticks", 36, 10, 120));
+        int min = setting(prefix, "traverse-min-ticks", PlaytestSettings.MIN_TRAVERSE, 10, 120);
+        int max = Math.max(min, setting(prefix, "traverse-max-ticks", PlaytestSettings.MAX_TRAVERSE, 10, 120));
         int good = setting(prefix, "good-radius-cells", 4, 1, 10);
         int perfect = Math.min(good - 1, setting(prefix, "perfect-radius-cells", 1, 0, 9));
         var rules = new TimingEngine.Rules(duration, setting(prefix, "hits-required", 3, 1, 20),
@@ -58,6 +59,7 @@ final class TimingPreview implements Listener {
                 min, max, good, perfect);
         Preview p = new Preview(new TimingEngine(stage, rules, new Random(), tick), player.getLocation(), job);
         active.put(player.getUniqueId(), p);
+        if(job!=null)player.setVelocity(new org.bukkit.util.Vector());
         render(player, p);
     }
     private int setting(String prefix, String key, int fallback, int min, int max) {
@@ -67,7 +69,7 @@ final class TimingPreview implements Listener {
     boolean blocksLegacy(UUID id) { return active.containsKey(id) || guard.getOrDefault(id, -1L) >= tick; }
     private boolean valid(Player player, Preview p) {
         Location current = player.getLocation();
-        return !player.isDead() && player.isOnline() && (p.job == null || ProductionEligibility.allows(player.getGameMode())) && current.getWorld().equals(p.origin.getWorld())
+        return !player.isDead() && player.isOnline() && !player.isInsideVehicle() && (p.job == null || ProductionEligibility.allows(player.getGameMode())) && current.getWorld().equals(p.origin.getWorld())
                 && current.distanceSquared(p.origin) <= 0.09;
     }
     void tick() {
@@ -154,11 +156,27 @@ final class TimingPreview implements Listener {
     public void teleport(PlayerTeleportEvent event) {
         if (active.containsKey(event.getPlayer().getUniqueId())) stop(event.getPlayer(), "CANCELLED — teleport");
     }
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void move(org.bukkit.event.player.PlayerMoveEvent event){
+        if(event instanceof PlayerTeleportEvent)return;
         Preview p=active.get(event.getPlayer().getUniqueId());
         Location to=event.getTo();
-        if(p!=null&&to!=null&&(!to.getWorld().equals(p.origin.getWorld())||to.distanceSquared(p.origin)>0.09))stop(event.getPlayer(),"CANCELLED — movement");
+        if(p==null||to==null)return;
+        if(!to.getWorld().equals(p.origin.getWorld())){stop(event.getPlayer(),"CANCELLED — world change");return;}
+        if(p.job==null){
+            if(to.distanceSquared(p.origin)>0.09)stop(event.getPlayer(),"CANCELLED — movement");
+            return;
+        }
+        // Keep position fixed without changing camera orientation or persistent player attributes.
+        if(to.distanceSquared(p.origin)>0.000001){
+            Location locked=p.origin.clone();locked.setYaw(to.getYaw());locked.setPitch(to.getPitch());
+            event.setTo(locked);
+        }
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void velocity(org.bukkit.event.player.PlayerVelocityEvent event){
+        Preview p=active.get(event.getPlayer().getUniqueId());
+        if(p!=null&&p.job!=null)event.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void gameMode(org.bukkit.event.player.PlayerGameModeChangeEvent event){
@@ -230,7 +248,7 @@ final class TimingPreview implements Listener {
         Component bar = Component.text(p.job.processingLabel(), NamedTextColor.GOLD);
         for (int i = 0; i < 20; i++) bar = bar.append(Component.text("■",
                 i < percent / 5 ? NamedTextColor.BLUE : NamedTextColor.DARK_GRAY));
-        player.sendActionBar(bar.append(Component.text(" " + percent + "% | Do not move", NamedTextColor.WHITE)));
+        player.sendActionBar(bar.append(Component.text(" " + percent + "% | Working...", NamedTextColor.WHITE)));
     }
     private static final class Preview {
         final TimingEngine engine;

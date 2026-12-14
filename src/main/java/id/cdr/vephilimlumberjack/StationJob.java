@@ -34,7 +34,7 @@ final class StationJob implements ProductionJob {
         planks = crafting ? 0 : setting("output-planks", 48, 1, 2304);
         bark = crafting ? 0 : setting("output-bark", 3, 1, 2304);
         boxes = crafting ? setting("output-boxes", 2, 1, 2304) : 0;
-        duration = setting("processing-seconds", crafting ? 12 : 8, 1, 120) * 20;
+        duration = setting("processing-seconds", crafting ? PlaytestSettings.CRAFT : PlaytestSettings.CUT, 1, 120) * 20;
     }
     TimingEngine.Stage stage() { return station.stage(); }
     private int setting(String key, int fallback, int min, int max) {

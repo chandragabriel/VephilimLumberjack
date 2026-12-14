@@ -32,7 +32,7 @@ public final class TimberSellNpcListener implements Listener {
     }
     private ForemanPrices prices(int npcId) {
         if(!plugin.getConfig().getBoolean("npc-sell.enabled",true)) return null;
-        return ForemanPrices.read(plugin.getConfig().getConfigurationSection("npc-sell.npcs"),npcId);
+        return PlaytestSettings.salePrices(ForemanPrices.read(plugin.getConfig().getConfigurationSection("npc-sell.npcs"),npcId));
     }
     private boolean blocked(Player player) {
         return !ProductionEligibility.allows(player.getGameMode()) || plugin.timingPreview().blocksLegacy(player.getUniqueId()) || inFlight.contains(player.getUniqueId())
@@ -58,8 +58,7 @@ public final class TimberSellNpcListener implements Listener {
         Economy economy=economy();
         if(economy==null){action(player,"&cEconomy unavailable.");return;}
         if(prices.prices().isEmpty()){action(player,"&cNPC has no valid prices.");return;}
-        if(prices.menu()) show(player,event.getNPC(),prices,economy);
-        else sell(player,event.getNPC(),SalePlan.LEGACY,null);
+        show(player,event.getNPC(),prices,economy);
     }
     private SalePlan.Quote quote(ItemStack[] storage, ForemanPrices prices,String selected,Economy economy) {
         return SalePlan.quote(Arrays.asList(storage),plugin.timber()::saleId,ItemStack::getAmount,
@@ -69,10 +68,10 @@ public final class TimberSellNpcListener implements Listener {
         Menu menu=new Menu(player.getUniqueId(),npc);
         menu.inventory=Bukkit.createInventory(menu,27,"Lumberjack Foreman");
         ItemStack[] storage=player.getInventory().getStorageContents();
-        for(int i=0;i<SalePlan.PRODUCTS.size();i++){
-            String id=SalePlan.PRODUCTS.get(i);
+        for(int i=0;i<PlaytestSettings.SALE_PRODUCTS.size();i++){
+            String id=PlaytestSettings.SALE_PRODUCTS.get(i);
             var quote=quote(storage,prices,id,economy);
-            int slot=10+i;
+            int slot=12+i*2;
             menu.quotes.put(slot,quote);
             menu.inventory.setItem(slot,button(label(id),quote,economy,false));
         }
@@ -115,7 +114,7 @@ public final class TimberSellNpcListener implements Listener {
             if(!player.isOnline()||open.get(player.getUniqueId())!=menu
                     ||player.getOpenInventory().getTopInventory().getHolder()!=menu)return;
             player.closeInventory();
-            String selected=slot==22?SalePlan.ALL:SalePlan.PRODUCTS.get(slot-10);
+            String selected=slot==22?SalePlan.ALL:PlaytestSettings.SALE_PRODUCTS.get((slot-12)/2);
             sell(player,menu.npc,selected,expected);
         });
     }
@@ -138,6 +137,7 @@ public final class TimberSellNpcListener implements Listener {
     }
     private void sell(Player player,NPC npc,String selected,SalePlan.Quote expected) {
         UUID id=player.getUniqueId();
+        if(!SalePlan.ALL.equals(selected)&&!PlaytestSettings.sellable(selected))return;
         if(blocked(player)||!near(player,npc))return;
         if(!inFlight.add(id))return;
         try{

@@ -111,6 +111,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
             if (ConfigMigration.migrate(getDataFolder().toPath())) {
                 getLogger().info("Migrated config schema to 1; original files backed up in migration-backups.");
             }
+            if(PlaytestSettings.migrate(getDataFolder().toPath()))getLogger().info("Applied RC10 playtest profile; previous config backed up.");
             return true;
         } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException ex) {
             getLogger().severe("Data validation/migration failed: " + ex.getMessage());

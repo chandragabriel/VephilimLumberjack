@@ -1,7 +1,6 @@
 package id.cdr.vephilimlumberjack;
 
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.Tag;
@@ -9,14 +8,13 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.Damageable;
 
 /** A single registered tree harvest. Nothing is consumed before completion. */
 final class ChoppingJob implements ProductionJob {
     private final CdrVephilimLumberjack plugin;
     private final TreeNode node;
     private final Location target;
-    private final int slot, reward, durability, seconds;
+    private final int slot, reward, seconds;
     private final long cooldown;
     private final ItemStack tool;
     ChoppingJob(CdrVephilimLumberjack plugin, Player player, TreeNode node, Block block) {
@@ -26,8 +24,7 @@ final class ChoppingJob implements ProductionJob {
         this.slot = player.getInventory().getHeldItemSlot();
         this.tool = player.getInventory().getItemInMainHand().clone();
         this.reward = Math.max(1, Math.min(64, plugin.getConfig().getInt("chopping.reward-amount", 16)));
-        this.durability = Math.max(0, Math.min(1000, plugin.getConfig().getInt("chopping.durability-cost", 3)));
-        this.seconds = Math.max(1, Math.min(120, plugin.getConfig().getInt("chopping.processing-seconds", 10)));
+        this.seconds = Math.max(1, Math.min(120, plugin.getConfig().getInt("chopping.processing-seconds", PlaytestSettings.CHOP)));
         this.cooldown = Math.max(1L, Math.min(86400L, plugin.getConfig().getLong("settings.node-cooldown-seconds", 30L))) * 1000L;
     }
     public int durationTicks() { return seconds * 20; }
@@ -62,18 +59,6 @@ final class ChoppingJob implements ProductionJob {
             // Defensive fallback for unexpected inventory implementations, no second reward.
             leftover.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
         }
-        if (durability > 0 && tool.getItemMeta() instanceof Damageable meta && !meta.isUnbreakable()) {
-            ItemStack damaged = tool.clone();
-            if ((long) meta.getDamage() + durability >= tool.getType().getMaxDurability()) {
-                inv.setItemInMainHand(new ItemStack(Material.AIR));
-                player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 1f);
-            } else {
-                meta.setDamage(meta.getDamage() + durability);
-                damaged.setItemMeta(meta);
-                inv.setItemInMainHand(damaged);
-            }
-        }
-        plugin.visuals().hideFor(player, node);
         player.playSound(target, Sound.BLOCK_WOOD_BREAK, 1f, 0.9f);
         return null;
     }

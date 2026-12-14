@@ -1,3 +1,11 @@
+# RC10.1 — Playtest feedback
+
+- Slower pointer, balanced processing times, fixed tree appearance, no axe wear.
+- Freeze player position during live production while retaining camera rotation.
+- Explicit custom HUD mode; remove generic resource-pack status gate.
+- Restrict Foreman sales to Wood Bark and Wooden Box; one-time backed-up config migration.
+- Five new regression tests.
+
 # 2.0.0-RC10 — Qualification candidate
 
 - Block live production and sales in Creative/Spectator; cancel live jobs on disallowed mode changes.

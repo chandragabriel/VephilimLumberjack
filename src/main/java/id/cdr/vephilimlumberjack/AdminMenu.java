@@ -143,11 +143,11 @@ final class AdminMenu implements Listener {
         String path="npc-sell.npcs."+id;
         var cfg=plugin.getConfig();var prices=ForemanPrices.read(cfg.getConfigurationSection("npc-sell.npcs"),id);
         Page m=page(p,t,"Lumberjack | Foreman #"+id);
-        item(m,4,Material.EMERALD,"&aEnable Foreman menu",List.of("&7Preserves legacy Timber price","&7New products disabled until priced"),c->{
+        item(m,4,Material.EMERALD,"&aEnable Foreman menu",List.of("&7Only Wood Bark and Wooden Box are sold","&7New products disabled until priced"),c->{
             edit(p,y->AdminConfig.enableForeman(y,id));npc(p,t,id,returnPage);
         });
-        for(int i=0;i<SalePlan.PRODUCTS.size();i++){
-            String product=SalePlan.PRODUCTS.get(i);
+        for(int i=0;i<PlaytestSettings.SALE_PRODUCTS.size();i++){
+            String product=PlaytestSettings.SALE_PRODUCTS.get(i);
             m.editors.add(19+i);
             BigDecimal value=prices==null?BigDecimal.ZERO:prices.prices().getOrDefault(product,BigDecimal.ZERO);
             item(m,19+i,Material.PAPER,"&6"+product,List.of("&7Price: &f"+value.toPlainString(),"&7Left/right: +/- 0.10","&7Shift: +/- 10","&7Zero disables sale"),c->{
@@ -172,12 +172,12 @@ final class AdminMenu implements Listener {
     private record NumberSetting(String path,String name,int fallback,int min,int max,String inherited){}
     private NumberSetting n(String path,String label,int value,int min,int max){return new NumberSetting(path,label,value,min,max,null);}
     private List<NumberSetting> recipes(){return List.of(
-        n("chopping.reward-amount","Logs per harvest",16,1,64),n("chopping.processing-seconds","Chop seconds",10,1,120),
-        n("chopping.durability-cost","Axe durability cost",3,0,1000),n("settings.node-cooldown-seconds","Tree cooldown seconds",30,1,86400),
+        n("chopping.reward-amount","Logs per harvest",16,1,64),n("chopping.processing-seconds","Chop seconds",PlaytestSettings.CHOP,1,120),
+        n("settings.node-cooldown-seconds","Tree cooldown seconds",30,1,86400),
         n("cutting.input-logs","Cutting input logs",16,1,2304),n("cutting.output-planks","Cutting planks",48,1,2304),
-        n("cutting.output-bark","Cutting bark",3,1,2304),n("cutting.processing-seconds","Cutting seconds",8,1,120),
+        n("cutting.output-bark","Cutting bark",3,1,2304),n("cutting.processing-seconds","Cutting seconds",PlaytestSettings.CUT,1,120),
         n("crafting.input-planks","Crafting planks",32,1,2304),n("crafting.output-boxes","Crafting boxes",2,1,2304),
-        n("crafting.processing-seconds","Crafting seconds",12,1,120));}
+        n("crafting.processing-seconds","Crafting seconds",PlaytestSettings.CRAFT,1,120));}
     private void timing(Player p,Target t){
         Page m=page(p,t,"Lumberjack | Timing");
         String[] groups={"defaults","chopping","cutting","crafting"};
@@ -189,7 +189,7 @@ final class AdminMenu implements Listener {
     }
     private List<NumberSetting> timingRules(String group){
         String[] keys={"duration-seconds","hits-required","miss-tolerance","minimum-click-ticks","traverse-min-ticks","traverse-max-ticks","good-radius-cells","perfect-radius-cells"};
-        int[] defaults={15,3,0,5,24,36,4,1},mins={1,1,0,1,10,10,1,0},maxs={120,20,10,40,120,120,10,9};
+        int[] defaults={15,3,0,5,50,70,4,1},mins={1,1,0,1,10,10,1,0},maxs={120,20,10,40,120,120,10,9};
         List<NumberSetting> result=new ArrayList<>();
         for(int i=0;i<keys.length;i++)result.add(new NumberSetting("timing."+group+"."+keys[i],keys[i],defaults[i],mins[i],maxs[i],group.equals("defaults")?null:"timing.defaults."+keys[i]));
         return result;
@@ -237,15 +237,15 @@ final class AdminMenu implements Listener {
     }
     private void settings(Player p,Target t){
         Page m=page(p,t,"Lumberjack | Settings");
-        String[] paths={"itemsadder.enabled","visual.enabled","npc-sell.enabled","chop-range.enabled"};
+        String[] paths={"itemsadder.enabled","npc-sell.enabled","chop-range.enabled"};
         for(int i=0;i<paths.length;i++){
             String path=paths[i];boolean current=plugin.getConfig().getBoolean(path,true);
             item(m,10+i, current?Material.LIME_DYE:Material.GRAY_DYE,"&6"+path,List.of("&7"+current,"&eClick to toggle"),c->{
                 edit(p,y->y.set(path,!y.getBoolean(path,true)));settings(p,t);
             });
         }
-        item(m,16,Material.COMPASS,"&6HUD mode",List.of("&7"+plugin.getConfig().getString("hud.mode","native"),"&cCustom requires installed pack"),c->{
-            edit(p,y->y.set("hud.mode","custom".equalsIgnoreCase(y.getString("hud.mode","native"))?"native":"custom"));settings(p,t);
+        item(m,16,Material.COMPASS,"&6HUD mode",List.of("&7"+plugin.getConfig().getString("hud.mode","custom"),"&cCustom requires installed pack"),c->{
+            edit(p,y->y.set("hud.mode","custom".equalsIgnoreCase(y.getString("hud.mode","custom"))?"native":"custom"));settings(p,t);
         });
         item(m,30,Material.CLOCK,"&6Test mini-game",List.of("&7Reward-free preview"),c->tests(p,t));
         item(m,32,Material.REPEATER,"&6Reload plugin data",List.of("&7Cancels active production sessions"),c->confirm(p,t,"Reload plugin",()->msg(p,plugin.reloadPlugin()?"&aReloaded.":"&cReload failed."),()->home(p,t)));
@@ -264,7 +264,7 @@ final class AdminMenu implements Listener {
             "&7Nodes: "+plugin.nodes().size(),"&7Stations: "+plugin.stations().size(),"&7Timing sessions: "+plugin.timingPreview().size(),
             "&7Vault provider: "+(service==null?"Unavailable":service.getProvider().getName()),
             "&7ItemsAdder: "+Bukkit.getPluginManager().isPluginEnabled("ItemsAdder"),
-            "&7HUD: "+plugin.getConfig().getString("hud.mode","native")),null);
+            "&7HUD: "+plugin.getConfig().getString("hud.mode","custom")),null);
         nav(m,p,()->home(p,t));show(p,m);
     }
     private void edit(Player p,Consumer<YamlConfiguration> action){

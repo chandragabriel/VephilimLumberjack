@@ -11,8 +11,9 @@ final class CustomHud {
     private final CdrVephilimLumberjack plugin;
     CustomHud(CdrVephilimLumberjack plugin) { this.plugin = plugin; }
     boolean enabled(Player player) {
-        return "custom".equalsIgnoreCase(plugin.getConfig().getString("hud.mode", "native"))
-                && player.hasResourcePack();
+        // ItemsAdder can publish the merged pack independently of Bukkit's last pack status.
+        // Staff explicitly choose native if the custom font is not installed.
+        return "custom".equalsIgnoreCase(plugin.getConfig().getString("hud.mode", "custom"));
     }
     private Component glyph(String s) {
         return Component.empty().append(Component.text(s, NamedTextColor.WHITE).font(FONT));

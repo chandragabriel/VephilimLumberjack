@@ -1,4 +1,5 @@
 schema-version: 1
+playtest-revision: 1
 
 settings:
   required-tool: DIAMOND_AXE
@@ -16,7 +17,7 @@ chop-range:
   max-distance: 3.5
 
 visual:
-  enabled: true
+  enabled: false
   harvested-fallback-log-material: STRIPPED_OAK_LOG
   harvested-leaf-material: BROWN_STAINED_GLASS
   scan-radius: 7
@@ -47,9 +48,6 @@ npc-sell:
   #   '12':
   #     enabled: true
   #     prices:
-  #       vephilim_timber: 0
-  #       pile_of_logs: 0
-  #       wood_planks: 0
   #       wood_bark: 0
   #       wooden_box: 0
   npcs: {}
@@ -74,8 +72,8 @@ timing:
     hits-required: 3
     miss-tolerance: 0
     minimum-click-ticks: 5
-    traverse-min-ticks: 24
-    traverse-max-ticks: 36
+    traverse-min-ticks: 50
+    traverse-max-ticks: 70
     good-radius-cells: 4
     perfect-radius-cells: 1
   chopping: {}
@@ -84,9 +82,9 @@ timing:
 
 # Live registered-tree production; old settings.reward-amount is retained for compatibility.
 chopping:
-  processing-seconds: 10
+  processing-seconds: 5
   reward-amount: 16
-  durability-cost: 3
+  durability-cost: 0
   item-name: '&6Pile of Logs'
 
 # One recipe per cutting station; old config files inherit these defaults.
@@ -94,7 +92,7 @@ cutting:
   input-logs: 16
   output-planks: 48
   output-bark: 3
-  processing-seconds: 8
+  processing-seconds: 6
   planks-name: '&6Wood Planks'
   bark-name: '&6Wood Bark'
 
@@ -102,7 +100,7 @@ cutting:
 crafting:
   input-planks: 32
   output-boxes: 2
-  processing-seconds: 12
+  processing-seconds: 7
   box-name: '&6Wooden Box'
 
 # ItemsAdder production model support. Missing registry entries fall back to tagged vanilla materials.
@@ -110,6 +108,6 @@ itemsadder:
   enabled: true
 
 # Custom mode requires the RC6 asset pack v1.1 in the server's published resource pack.
-# Enable only after pack installation; native remains the safe default.
+# Set native explicitly if the font is unavailable.
 hud:
-  mode: native
+  mode: custom

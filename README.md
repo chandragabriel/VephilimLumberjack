@@ -1,3 +1,7 @@
+## RC10.1 — Playtest feedback
+
+One-time migration backs up config and sets custom HUD, 50–70 tick pointer traverse, chopping/cutting/crafting processing 5/6/7 seconds, unchanged tree appearance and zero axe durability cost. Existing NPC prices and recipe quantities remain intact. Actual production freezes coordinates using movement events, not persistent speed attributes; camera movement remains free, teleport/damage/death/disconnect still end sessions. Staff previews remain reward-free and do not freeze. Only Wood Bark and Wooden Box reach the live Foreman sale quote even when obsolete prices remain configured. The existing ItemsAdder asset pack is unchanged. Custom HUD selection bypasses the generic Bukkit pack status; if the font is absent, choose native explicitly and check ItemsAdder's merged pack. Runtime verification is required.
+
 ## 2.0.0-RC10 — Production qualification candidate
 
 This branch is a staging candidate, NOT a stable production release. RC9 baseline 96/96 automated tests passed in Actions run 49341179997. RC10 restricts live production and NPC sales to Survival/Adventure, retaining reward-free staff previews. NPC sales request player data persistence before Vault deposit and after explicit rejection; exceptions leave the pending journal intact. Paper saveData is not a distributed transaction or guaranteed fsync, and cannot eliminate crash ambiguity. Staff should reconcile pending records against provider and player data. See QUALIFICATION.md for mandatory live gates. Do not tag stable until all gates have evidence.
