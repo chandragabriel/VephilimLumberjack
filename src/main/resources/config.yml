@@ -1,3 +1,5 @@
+schema-version: 1
+
 settings:
   required-tool: DIAMOND_AXE
   hits-required: 3

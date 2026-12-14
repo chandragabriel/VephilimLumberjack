@@ -1,3 +1,12 @@
+# 2.0.0-RC1 — Core Architecture & Migration
+
+- Add additive schema migration with backups and explicit YAML validation.
+- Centralize legacy session state and cooldown visual restoration ticker.
+- Clean sessions on quit, reload and shutdown; preserve unresolved legacy anchor nodes.
+- Preserve plugin identity, PDC keys, commands, recipes (none added), NPC prices and legacy gameplay.
+- Add JUnit tests and development-branch CI.
+- Timing mini-game, SQLite transaction recovery and item conversion are deferred to later RCs.
+
 # Changelog
 
 ## 0.2.1

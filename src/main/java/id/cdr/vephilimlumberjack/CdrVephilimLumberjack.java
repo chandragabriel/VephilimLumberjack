@@ -12,10 +12,18 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     private CooldownManager cooldownManager;
     private TimberItem timberItem;
     private VisualManager visualManager;
+    private final SessionManager sessions = new SessionManager();
+    private org.bukkit.scheduler.BukkitTask sessionTicker;
+    private boolean dataReady;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        if (!prepareData()) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        reloadConfig();
 
         nodeManager = new NodeManager(this);
         cooldownManager = new CooldownManager(this);
@@ -24,6 +32,8 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
 
         nodeManager.load();
         cooldownManager.load();
+        dataReady = true;
+        sessionTicker = getServer().getScheduler().runTaskTimer(this, this::tickSessions, 20L, 20L);
 
         LumberCommand lumberCommand = new LumberCommand(this);
         PluginCommand command = getCommand("lumber");
@@ -43,15 +53,44 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (nodeManager != null) nodeManager.save();
-        if (cooldownManager != null) cooldownManager.save();
+        if (sessionTicker != null) sessionTicker.cancel();
+        sessions.clear();
+        if (visualManager != null) getServer().getOnlinePlayers().forEach(visualManager::restoreAll);
+        if (dataReady && nodeManager != null) nodeManager.save();
+        if (dataReady && cooldownManager != null) cooldownManager.save();
     }
 
-    public void reloadPlugin() {
+    public boolean reloadPlugin() {
+        if (!prepareData()) return false;
+        sessions.clear();
+        getServer().getOnlinePlayers().forEach(visualManager::restoreAll);
         reloadConfig();
         nodeManager.load();
         cooldownManager.load();
+        getServer().getOnlinePlayers().forEach(visualManager::reapplyActiveCooldowns);
+        return true;
     }
+
+    private boolean prepareData() {
+        try {
+            if (ConfigMigration.migrate(getDataFolder().toPath())) {
+                getLogger().info("Migrated config schema to 1; original files backed up in migration-backups.");
+            }
+            return true;
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException ex) {
+            getLogger().severe("Data validation/migration failed: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    private void tickSessions() {
+        long delay = Math.max(0L, getConfig().getLong("settings.hit-delay-ms", 650L));
+        long timeout = Math.max(delay, getConfig().getLong("settings.progress-reset-ms", 5000L));
+        sessions.expire(System.currentTimeMillis(), timeout);
+        visualManager.tick();
+    }
+
+    public SessionManager sessions() { return sessions; }
 
     private void setupTimberSellerNpc() {
         RegisteredServiceProvider<Economy> registration = getServer().getServicesManager().getRegistration(Economy.class);

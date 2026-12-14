@@ -2,7 +2,15 @@
 
 MMORPG-style lumber gathering for Vephilim Roleplay.
 
-## v0.2.0 Core Concept
+## 2.0.0-RC1 — Core Architecture & Migration
+
+RC1 retains legacy three-hit gameplay, old commands, prices, plugin identity and item PDC keys. Timing gameplay starts in RC2. A centralized main-thread ticker expires idle sessions and restores harvested views within roughly one second of cooldown expiry.
+
+Upgrade with the server stopped; back up the full plugin data folder and previous JAR. Existing config without a schema marker is backed up together with nodes.yml and cooldowns.yml under migration-backups before adding schema-version: 1. Existing settings and custom keys are retained. Invalid YAML or unsupported schema blocks startup/reload. Unavailable anchor-only legacy nodes remain pending until their world and original log are available and the plugin is reloaded. Tagged Vephilim Timber remains valid; no item conversion is performed in RC1.
+
+Run mvn clean verify for automated tests. Before deployment test startup, existing nodes, cooldown restoration, selling legacy Timber, reload and rollback on a staging Paper server. To roll back, stop the server and restore the previous JAR and full pre-upgrade data backup.
+
+## Legacy Core Concept
 
 - Diamond Axe only.
 - Admin-defined logging nodes.
@@ -67,7 +75,7 @@ Each Citizens NPC ID may use a different price. `/lumber reload` applies configu
 mvn clean package
 ```
 
-Output: `target/CdrVephilimLumberjack-0.2.0.jar`
+Output: `target/CdrVephilimLumberjack-2.0.0-RC1.jar`
 
 ## License
 

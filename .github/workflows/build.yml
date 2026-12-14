@@ -2,8 +2,12 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'development/**', 'release/**']
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -16,7 +20,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Build plugin
-        run: mvn -B clean package
+        run: mvn -B clean verify
       - name: Upload plugin jar
         if: success()
         uses: actions/upload-artifact@v4
@@ -24,3 +28,11 @@ jobs:
           name: CdrVephilimLumberjack-${{ github.sha }}
           path: target/CdrVephilimLumberjack-*.jar
           if-no-files-found: error
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumberjack-test-reports-${{ github.sha }}
+          path: target/surefire-reports/
+          if-no-files-found: warn

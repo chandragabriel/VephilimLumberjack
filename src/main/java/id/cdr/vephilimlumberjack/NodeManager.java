@@ -28,6 +28,7 @@ public final class NodeManager {
     private final Map<String, TreeNode> nodes = new LinkedHashMap<>();
     private final Map<String, List<BlockKey>> nodeBlocks = new HashMap<>();
     private final Map<BlockKey, TreeNode> blockIndex = new HashMap<>();
+    private final Set<String> pendingLegacy = new HashSet<>();
 
     public NodeManager(CdrVephilimLumberjack plugin) {
         this.plugin = plugin;
@@ -38,6 +39,7 @@ public final class NodeManager {
         nodes.clear();
         nodeBlocks.clear();
         blockIndex.clear();
+        pendingLegacy.clear();
 
         if (!file.exists()) {
             save();
@@ -78,8 +80,10 @@ public final class NodeManager {
                 }
                 if (members.isEmpty()) {
                     members.add(new BlockKey(world, node.x(), node.y(), node.z()));
+                    pendingLegacy.add(id);
+                } else {
+                    migratedLegacyNode = true;
                 }
-                migratedLegacyNode = true;
             }
 
             registerMembership(node, members);
@@ -103,7 +107,7 @@ public final class NodeManager {
             for (BlockKey key : nodeBlocks.getOrDefault(node.id(), List.of())) {
                 serialized.add(key.x() + "," + key.y() + "," + key.z());
             }
-            yaml.set(base + "blocks", serialized);
+            if (!pendingLegacy.contains(node.id())) yaml.set(base + "blocks", serialized);
         }
 
         try {
@@ -118,6 +122,7 @@ public final class NodeManager {
         TreeNode node = new TreeNode(id, block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
 
         unregisterMembership(id);
+        pendingLegacy.remove(id);
         nodes.put(id, node);
 
         List<BlockKey> captured = captureTree(block);
@@ -134,6 +139,7 @@ public final class NodeManager {
         TreeNode removedNode = nodes.remove(id);
         if (removedNode == null) return false;
         unregisterMembership(id);
+        pendingLegacy.remove(id);
         save();
         return true;
     }

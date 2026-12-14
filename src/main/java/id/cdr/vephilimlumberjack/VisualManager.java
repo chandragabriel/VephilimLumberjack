@@ -66,8 +66,8 @@ public final class VisualManager {
 
         for (Location location : changed) {
             if (location.getWorld() == null) continue;
-            Block live = location.getBlock();
-            player.sendBlockChange(location, live.getBlockData());
+            if (!player.getWorld().equals(location.getWorld()) || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) continue;
+            player.sendBlockChange(location, location.getBlock().getBlockData());
         }
         if (playerViews.isEmpty()) hiddenViews.remove(player.getUniqueId());
     }
@@ -83,34 +83,33 @@ public final class VisualManager {
         if (playerViews == null) return;
         for (List<Location> locations : playerViews.values()) {
             for (Location location : locations) {
-                if (location.getWorld() != null) {
+                if (location.getWorld() != null && player.getWorld().equals(location.getWorld())
+                        && location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
                     player.sendBlockChange(location, location.getBlock().getBlockData());
                 }
             }
         }
     }
 
-    public void scheduleRestore(Player player, TreeNode node, long delayMillis) {
-        long ticks = Math.max(1L, (delayMillis + 49L) / 50L);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> checkAndRestore(player, node), ticks);
+    /** One plugin-wide ticker restores expired views; no task per harvest. */
+    public void tick() {
+        for (UUID uuid : new ArrayList<>(hiddenViews.keySet())) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null || !player.isOnline()) {
+                forget(uuid);
+                continue;
+            }
+            Map<String, List<Location>> views = hiddenViews.get(uuid);
+            if (views == null) continue;
+            for (String nodeId : new ArrayList<>(views.keySet())) {
+                if (plugin.nodes().get(nodeId) == null || plugin.cooldowns().remainingMillis(uuid, nodeId) <= 0L) {
+                    restoreFor(player, nodeId);
+                }
+            }
+        }
     }
 
-    private void checkAndRestore(Player player, TreeNode node) {
-        if (!player.isOnline()) {
-            clearView(player.getUniqueId(), node.id());
-            return;
-        }
-
-        long remaining = plugin.cooldowns().remainingMillis(player.getUniqueId(), node.id());
-        if (remaining <= 0L) {
-            restoreFor(player, node.id());
-            return;
-        }
-
-        // A Bukkit tick can run a few milliseconds before the wall-clock cooldown expires.
-        // Reschedule for the exact remaining time so the harvested visual can never remain stale.
-        scheduleRestore(player, node, remaining);
-    }
+    public void forget(UUID uuid) { hiddenViews.remove(uuid); }
 
     public void reapplyActiveCooldowns(Player player) {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -124,7 +123,6 @@ public final class VisualManager {
                     continue;
                 }
                 hideFor(player, node);
-                scheduleRestore(player, node, remaining);
             }
         }, 10L);
     }

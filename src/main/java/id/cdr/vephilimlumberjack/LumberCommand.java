@@ -157,8 +157,8 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
             noPermission(sender);
             return;
         }
-        plugin.reloadPlugin();
-        ui(sender, "&aCdrVephilimLumberjack berhasil direload.");
+        if (plugin.reloadPlugin()) ui(sender, "&aCdrVephilimLumberjack berhasil direload.");
+        else ui(sender, "&cReload gagal. Periksa log server.");
     }
 
     private void handleStatus(CommandSender sender) {
@@ -171,6 +171,7 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
                 + " &7| Nodes: &f" + plugin.nodes().size()
                 + " &7| Hits: &f" + plugin.getConfig().getInt("settings.hits-required", 3)
                 + " &7| Cooldown: &f" + plugin.getConfig().getLong("settings.node-cooldown-seconds", 30L) + "s"
+                + " &7| Sessions: &f" + plugin.sessions().size()
                 + " &7| Economy: &f" + economy);
     }
 

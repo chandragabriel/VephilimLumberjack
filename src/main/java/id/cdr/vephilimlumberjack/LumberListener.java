@@ -19,14 +19,11 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 
 public final class LumberListener implements Listener {
     private final CdrVephilimLumberjack plugin;
-    private final Map<UUID, HitState> states = new HashMap<>();
 
     public LumberListener(CdrVephilimLumberjack plugin) {
         this.plugin = plugin;
@@ -85,12 +82,7 @@ public final class LumberListener implements Listener {
         long now = System.currentTimeMillis();
         long hitDelay = Math.max(0L, plugin.getConfig().getLong("settings.hit-delay-ms", 650L));
         long resetAfter = Math.max(hitDelay, plugin.getConfig().getLong("settings.progress-reset-ms", 5000L));
-        HitState state = states.get(player.getUniqueId());
-
-        if (state == null || !state.nodeId.equals(node.id()) || now - state.lastActivity > resetAfter) {
-            state = new HitState(node.id(), 0, 0L, now);
-            states.put(player.getUniqueId(), state);
-        }
+        SessionManager.HitState state = plugin.sessions().acquire(player.getUniqueId(), node.id(), now, resetAfter);
         if (now - state.lastHit < hitDelay) return;
 
         state.lastHit = now;
@@ -110,7 +102,7 @@ public final class LumberListener implements Listener {
             return;
         }
 
-        states.remove(player.getUniqueId());
+        plugin.sessions().cancel(player.getUniqueId());
         int rewardAmount = Math.max(1, plugin.getConfig().getInt("settings.reward-amount", 1));
         Map<Integer, ItemStack> leftover = player.getInventory().addItem(plugin.timber().create(rewardAmount));
         for (ItemStack item : leftover.values()) {
@@ -120,7 +112,6 @@ public final class LumberListener implements Listener {
         long cooldownMillis = Math.max(1L, plugin.getConfig().getLong("settings.node-cooldown-seconds", 30L)) * 1000L;
         plugin.cooldowns().start(player.getUniqueId(), node.id(), cooldownMillis);
         plugin.visuals().hideFor(player, node);
-        plugin.visuals().scheduleRestore(player, node, cooldownMillis);
 
         player.playSound(block.getLocation(), Sound.BLOCK_WOOD_BREAK, 1.0f, 0.9f);
         action(player, plugin.message("messages.harvested", "&a+{amount} Vephilim Timber")
@@ -139,7 +130,8 @@ public final class LumberListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        states.remove(event.getPlayer().getUniqueId());
+        plugin.sessions().cancel(event.getPlayer().getUniqueId());
+        plugin.visuals().forget(event.getPlayer().getUniqueId());
     }
 
     private boolean isNearTree(Player player, TreeNode node, double maxDistance) {
@@ -197,17 +189,4 @@ public final class LumberListener implements Listener {
         player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(legacyColoredText));
     }
 
-    private static final class HitState {
-        private final String nodeId;
-        private int hits;
-        private long lastHit;
-        private long lastActivity;
-
-        private HitState(String nodeId, int hits, long lastHit, long lastActivity) {
-            this.nodeId = nodeId;
-            this.hits = hits;
-            this.lastHit = lastHit;
-            this.lastActivity = lastActivity;
-        }
-    }
 }
