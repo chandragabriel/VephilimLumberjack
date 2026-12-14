@@ -66,28 +66,40 @@ public final class TimberSellNpcListener implements Listener {
     }
     private void show(Player player,NPC npc,ForemanPrices prices,Economy economy) {
         Menu menu=new Menu(player.getUniqueId(),npc);
-        menu.inventory=Bukkit.createInventory(menu,27,"Lumberjack Foreman");
+        menu.inventory=Bukkit.createInventory(menu,27,plugin.color("&8Lumberjack &6| &8Foreman"));
+        for(int slot:new int[]{0,1,2,3,5,6,7,8,9,17,18,19,20,21,23,24,25})
+            menu.inventory.setItem(slot,decor(slot==0||slot==8||slot==18?Material.YELLOW_STAINED_GLASS_PANE:Material.BLACK_STAINED_GLASS_PANE," ",List.of()));
+        menu.inventory.setItem(4,decor(Material.PLAYER_HEAD,"&6"+npc.getName(),List.of("&7Woodworking merchant","&7Sell Wood Bark and Wooden Box")));
         ItemStack[] storage=player.getInventory().getStorageContents();
         for(int i=0;i<PlaytestSettings.SALE_PRODUCTS.size();i++){
             String id=PlaytestSettings.SALE_PRODUCTS.get(i);
             var quote=quote(storage,prices,id,economy);
             int slot=12+i*2;
             menu.quotes.put(slot,quote);
-            menu.inventory.setItem(slot,button(label(id),quote,economy,false));
+            ItemStack icon=id.equals("wood_bark")?plugin.timber().createBark(1):plugin.timber().createBox(1);
+            java.math.BigDecimal unit=prices.prices().get(id);
+            List<String> lore=new ArrayList<>();
+            lore.add("&8Production material");lore.add("");
+            lore.add("&7In inventory: &f"+quote.amount());
+            lore.add("&7Unit price: &6"+(unit==null?"Not configured":economy.format(unit.doubleValue())));
+            lore.add("&7Total: &a"+economy.format(quote.total().doubleValue()));
+            lore.add("");lore.add(quote.state()==SalePlan.State.READY?"&eLeft-click to sell all of this item":"&cNot available to sell");
+            menu.inventory.setItem(slot,styled(icon,"&6"+label(id),lore));
         }
         var all=quote(storage,prices,SalePlan.ALL,economy);
         menu.quotes.put(22,all);
-        menu.inventory.setItem(22,button("Sell All",all,economy,true));
+        menu.inventory.setItem(22,decor(Material.GOLD_INGOT,"&a&lSell All",List.of("&7Eligible items: &f"+all.amount(),"&7Total payment: &a"+economy.format(all.total().doubleValue()),"",all.state()==SalePlan.State.READY?"&eLeft-click to confirm sale":"&cNothing to sell")));
+        menu.inventory.setItem(26,decor(Material.BARRIER,"&cClose",List.of("&7Return to the world")));
         open.put(player.getUniqueId(),menu);
         player.openInventory(menu.inventory);
     }
-    private ItemStack button(String title,SalePlan.Quote quote,Economy economy,boolean all) {
-        ItemStack item=new ItemStack(quote.state()==SalePlan.State.READY?(all?Material.GOLD_INGOT:Material.PAPER):Material.GRAY_DYE);
+    private ItemStack decor(Material material,String title,List<String> lore){
+        return styled(new ItemStack(material),title,lore);
+    }
+    private ItemStack styled(ItemStack item,String title,List<String> lore){
         ItemMeta meta=item.getItemMeta();
-        meta.setDisplayName(plugin.color("&6"+title));
-        meta.setLore(List.of(plugin.color(quote.state()==SalePlan.State.READY
-                ? "&7Amount: &f"+quote.amount()+" &7| &a"+economy.format(quote.total().doubleValue())
-                : "&7Unavailable / no eligible items"),plugin.color("&eClick to sell this quoted selection.")));
+        meta.setDisplayName(plugin.color(title));
+        meta.setLore(lore.stream().map(plugin::color).toList());
         item.setItemMeta(meta);return item;
     }
     private String label(String id) {
@@ -106,6 +118,7 @@ public final class TimberSellNpcListener implements Listener {
         if(!(event.getWhoClicked() instanceof Player player) || !menu.owner.equals(player.getUniqueId())
                 || open.get(player.getUniqueId())!=menu || event.getClick()!=org.bukkit.event.inventory.ClickType.LEFT)return;
         int slot=event.getRawSlot();
+        if(slot==26){plugin.getServer().getScheduler().runTask(plugin,()->{if(player.getOpenInventory().getTopInventory().getHolder()==menu)player.closeInventory();});return;}
         var expected=menu.quotes.get(slot);
         if(expected==null||expected.state()!=SalePlan.State.READY||menu.used)return;
         menu.used=true;

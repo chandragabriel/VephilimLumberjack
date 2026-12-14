@@ -1,3 +1,10 @@
+# RC10.2 — HUD, movement and shop polish
+
+- Two-row dedicated HUD font layout, separate lower text and round combo.
+- Session-only movement and jump modifiers plus event guards for previews and live jobs.
+- Standard player head NPC icons and polished Foreman menu with item models and prices.
+- Five new layout contract tests. Asset pack v1.2 required.
+
 # RC10.1 — Playtest feedback
 
 - Slower pointer, balanced processing times, fixed tree appearance, no axe wear.

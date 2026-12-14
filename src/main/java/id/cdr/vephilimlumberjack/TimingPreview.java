@@ -32,7 +32,8 @@ final class TimingPreview implements Listener {
     private final Map<UUID, Long> guard = new HashMap<>();
     private long tick;
     private final CustomHud customHud;
-    TimingPreview(CdrVephilimLumberjack plugin) { this.plugin = plugin; this.customHud = new CustomHud(plugin); }
+    private final FreezeLock freeze;
+    TimingPreview(CdrVephilimLumberjack plugin) { this.plugin = plugin; this.customHud = new CustomHud(plugin); this.freeze=new FreezeLock(plugin); }
     int size() { return active.size(); }
 
     void start(Player player, TimingEngine.Stage stage) {
@@ -58,9 +59,15 @@ final class TimingPreview implements Listener {
                 setting(prefix, "miss-tolerance", 0, 0, 10), setting(prefix, "minimum-click-ticks", 5, 1, 40),
                 min, max, good, perfect);
         Preview p = new Preview(new TimingEngine(stage, rules, new Random(), tick), player.getLocation(), job);
-        active.put(player.getUniqueId(), p);
-        if(job!=null)player.setVelocity(new org.bukkit.util.Vector());
-        render(player, p);
+        try{
+            freeze.apply(player);
+            active.put(player.getUniqueId(),p);
+            render(player,p);
+        }catch(RuntimeException ex){
+            active.remove(player.getUniqueId());freeze.release(player);
+            plugin.getLogger().log(java.util.logging.Level.SEVERE,"Cannot start frozen session",ex);
+            player.sendActionBar(Component.text("Cannot start session. Contact staff.",NamedTextColor.RED));
+        }
     }
     private int setting(String prefix, String key, int fallback, int min, int max) {
         int value = plugin.getConfig().getInt(prefix + key, plugin.getConfig().getInt("timing.defaults." + key, fallback));
@@ -89,6 +96,7 @@ final class TimingPreview implements Listener {
             if (p.processing != null) {
                 if (p.processing.claim(tick)) {
                     active.remove(id);
+                    freeze.release(player);
                     guard.put(id, tick + 2);
                     String failure = p.job.complete(player);
                     String message = failure == null ? p.job.completionMessage() : "CANCELLED — " + failure;
@@ -105,7 +113,7 @@ final class TimingPreview implements Listener {
             if (p.engine.status() != TimingEngine.Status.ACTIVE) { finish(player, p); continue; }
             render(player, p);
             } catch(RuntimeException ex) {
-                active.remove(id);guard.put(id,tick+2);
+                active.remove(id);freeze.release(player);guard.put(id,tick+2);
                 plugin.getLogger().log(java.util.logging.Level.SEVERE,"Production session aborted for "+id+"; no automatic retry",ex);
                 player.sendActionBar(Component.text("Session aborted. Contact staff.",NamedTextColor.RED));
             }
@@ -156,27 +164,23 @@ final class TimingPreview implements Listener {
     public void teleport(PlayerTeleportEvent event) {
         if (active.containsKey(event.getPlayer().getUniqueId())) stop(event.getPlayer(), "CANCELLED — teleport");
     }
-    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=false)
     public void move(org.bukkit.event.player.PlayerMoveEvent event){
         if(event instanceof PlayerTeleportEvent)return;
         Preview p=active.get(event.getPlayer().getUniqueId());
         Location to=event.getTo();
         if(p==null||to==null)return;
         if(!to.getWorld().equals(p.origin.getWorld())){stop(event.getPlayer(),"CANCELLED — world change");return;}
-        if(p.job==null){
-            if(to.distanceSquared(p.origin)>0.09)stop(event.getPlayer(),"CANCELLED — movement");
-            return;
-        }
-        // Keep position fixed without changing camera orientation or persistent player attributes.
-        if(to.distanceSquared(p.origin)>0.000001){
-            Location locked=p.origin.clone();locked.setYaw(to.getYaw());locked.setPitch(to.getPitch());
-            event.setTo(locked);
-        }
+        // Cancel translation; pure camera rotation remains available.
+        if(to.distanceSquared(event.getFrom())>0.000001)event.setCancelled(true);
     }
-    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=false)
+    public void jump(com.destroystokyo.paper.event.player.PlayerJumpEvent event){
+        if(active.containsKey(event.getPlayer().getUniqueId()))event.setCancelled(true);
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=false)
     public void velocity(org.bukkit.event.player.PlayerVelocityEvent event){
-        Preview p=active.get(event.getPlayer().getUniqueId());
-        if(p!=null&&p.job!=null)event.setCancelled(true);
+        if(active.containsKey(event.getPlayer().getUniqueId()))event.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void gameMode(org.bukkit.event.player.PlayerGameModeChangeEvent event){
@@ -186,11 +190,13 @@ final class TimingPreview implements Listener {
     @EventHandler public void death(PlayerDeathEvent event) { stop(event.getEntity(), null); }
     @EventHandler public void quit(PlayerQuitEvent event) {
         active.remove(event.getPlayer().getUniqueId());
+        freeze.release(event.getPlayer());
         guard.remove(event.getPlayer().getUniqueId());
     }
     void stop(Player player, String reason) {
         UUID id = player.getUniqueId();
         Preview p = active.remove(id);
+        freeze.release(player);
         if (p == null) return;
         p.engine.cancel();
         if (p.processing != null) p.processing.cancel();
@@ -213,6 +219,7 @@ final class TimingPreview implements Listener {
         }
         UUID id = player.getUniqueId();
         if (active.remove(id) == null) return;
+        freeze.release(player);
         guard.put(id, tick + 2);
         boolean success = p.engine.status() == TimingEngine.Status.SUCCESS;
         String reason = success ? "COMPLETE!" : p.engine.frame(tick).remainingTicks() == 0 ? "TIMEOUT!" : "MISS — FAILED!";

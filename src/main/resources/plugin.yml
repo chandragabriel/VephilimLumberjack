@@ -1,5 +1,5 @@
 name: CdrVephilimLumberjack
-version: '2.0.0-RC10.1'
+version: '2.0.0-RC10.2'
 main: id.cdr.vephilimlumberjack.CdrVephilimLumberjack
 api-version: '1.21.11'
 authors: [MenkiPlugcore]

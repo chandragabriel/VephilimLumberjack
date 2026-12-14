@@ -133,7 +133,7 @@ final class AdminMenu implements Listener {
         for(int i=0;i<36&&page*36+i<rows.size();i++){
             NPC npc=rows.get(page*36+i);int id=npc.getId();
             boolean configured=plugin.getConfig().contains("npc-sell.npcs."+id);
-            item(m,i,configured?Material.GOLD_INGOT:Material.PLAYER_HEAD,"&6#"+id+" "+npc.getName(),
+            item(m,i,Material.PLAYER_HEAD,"&6#"+id+" "+npc.getName(),
                 List.of(configured?"&aConfigured":"&7Not registered","&eClick to manage"),c->npc(p,t,id,page));
         }
         pager(m,page,rows.size(),n->npcs(p,t,n));nav(m,p,()->home(p,t));show(p,m);

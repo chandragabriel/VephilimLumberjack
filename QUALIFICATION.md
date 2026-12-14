@@ -3,10 +3,10 @@
 Status: HOLD — live Paper qualification required.
 
 Baseline RC9: 2caa1bfbc54e66fd1a901472e721d904b3897a7d, CI run 49341179997, 96 tests passed, no errors or skips.
-Candidate: RC10.1, release/2.0.0-qualification; verify its own CI before installation.
-Asset pack: VephilimLumberjack-RC6-AssetPack-v1.1.zip
-SHA256: e2d8dd2701f9d552fe60065013fc6a992dd5dcbd12704239a0f97f95db25387b
-Static pack check: 73 matching checksum entries; 29 font entries (28 visible + spacing), four exact item IDs. Runtime not verified.
+Candidate: RC10.2, release/2.0.0-qualification; verify its own CI before installation.
+Asset pack: VephilimLumberjack-RC10.2-AssetPack-v1.2.zip
+SHA256: 6c55d5718815e30f8041db51dddf390d3a4fcdb6af48eea79f7a6aba3325ee53
+Static pack check: 80 matching checksum entries; new two-row font and original font retained, four exact item IDs. Runtime not verified.
 
 ## Required runtime evidence (all pending)
 | Gate | Expected result |
