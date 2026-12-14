@@ -1,3 +1,12 @@
+# 2.0.0-RC3 — Immersive Chopping
+
+- Registered trees now launch the timing engine, then a one-shot processing phase.
+- Add separate Pile of Logs item identity, configurable reward, duration and durability cost.
+- Validate tool, slot, node, movement, damage, cooldown and inventory before delivery.
+- Persist cooldown before reward, with atomic replacement where supported; no crash-atomic inventory transaction yet.
+- Add native progress HUD, particles, sounds and arm animation; retain per-player tree visuals.
+- Preserve legacy Timber sales and reward-free staff previews; add seven processing gate tests.
+
 # 2.0.0-RC2 — Timing Mini-game Engine
 
 - Pure tick-based timing engine with configurable rules, randomized rounds, GOOD/PERFECT/MISS, consecutive hits, timeout and click debounce.

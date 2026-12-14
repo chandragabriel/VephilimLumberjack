@@ -2,6 +2,10 @@
 
 MMORPG-style lumber gathering for Vephilim Roleplay.
 
+## 2.0.0-RC3 — Immersive Chopping
+
+Use the configured axe to click any registered trunk. Complete three timing checks, then stay still during the ten-second processing phase. Sound, client-side wood particles and arm swings accompany processing. On completion receive 16 tagged Pile of Logs, lose three durability points (unless unbreakable), and start the existing per-player cooldown. The actual tree is not removed. If inventory is full, movement/damage occurs, tool or node changes, or the cooldown save fails, production cancels before reward. Existing Timber remains accepted by the legacy seller; Pile of Logs deliberately has a separate tag and is not sold yet. Cutting and updated economy follow in later RCs. No resource pack is required. New chopping defaults apply to old YAML; copy the chopping section from the bundled config to override. Legacy hit/reward settings no longer control live chopping. Vanilla block placement and crafting-grid use of Pile of Logs are blocked; other vanilla conversion paths and crash-atomic inventory recovery require later hardening. Staff preview commands remain reward-free. Test on staging before deployment.
+
 ## 2.0.0-RC2 — Timing Mini-game Engine
 
 Staff preview: /lumber test chopping, /lumber test cutting, /lumber test crafting. Click left in air or at a block while the white pointer is in the blue target; aqua is perfect. Stay within 0.3 blocks of the starting position. Default 3 consecutive successful checks within 300 server ticks (15 seconds at 20 TPS); a miss fails by default. /lumber test cancel exits. The preview grants no item, money, XP or cooldown and preserves ordinary legacy chopping outside the preview. Timing uses a single main-thread ticker, configurable per-stage rules, and no resource pack. New optional timing config defaults work even if the existing schema-1 YAML has no timing section; copy the new section from the bundled config to customize. Native ActionBar is a temporary preview and may conflict with another HUD plugin. Runtime input and HUD behavior must be verified on Paper before promoting RC2.
@@ -79,7 +83,7 @@ Each Citizens NPC ID may use a different price. `/lumber reload` applies configu
 mvn clean package
 ```
 
-Output: `target/CdrVephilimLumberjack-2.0.0-RC2.jar`
+Output: `target/CdrVephilimLumberjack-2.0.0-RC3.jar`
 
 ## License
 

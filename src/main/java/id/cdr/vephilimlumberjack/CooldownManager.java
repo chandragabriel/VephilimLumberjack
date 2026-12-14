@@ -48,7 +48,7 @@ public final class CooldownManager {
         }
     }
 
-    public void save() {
+    public boolean save() {
         if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
         pruneExpired();
         YamlConfiguration yaml = new YamlConfiguration();
@@ -57,17 +57,36 @@ public final class CooldownManager {
                 yaml.set("cooldowns." + playerEntry.getKey() + "." + nodeEntry.getKey(), nodeEntry.getValue());
             }
         }
+        java.nio.file.Path temp = null;
         try {
-            yaml.save(file);
+            temp = java.nio.file.Files.createTempFile(file.toPath().getParent(), "cooldowns-", ".tmp");
+            yaml.save(temp.toFile());
+            try {
+                java.nio.file.Files.move(temp, file.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                java.nio.file.Files.move(temp, file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
         } catch (IOException ex) {
             plugin.getLogger().severe("Failed to save cooldowns.yml: " + ex.getMessage());
+            return false;
+        } finally {
+            if (temp != null) try { java.nio.file.Files.deleteIfExists(temp); } catch (IOException ignored) {}
         }
     }
 
-    public void start(UUID uuid, String nodeId, long durationMillis) {
+    public boolean start(UUID uuid, String nodeId, long durationMillis) {
+        if (isCooling(uuid, nodeId)) return false;
         cooldowns.computeIfAbsent(uuid, ignored -> new HashMap<>())
                 .put(nodeId, System.currentTimeMillis() + durationMillis);
-        save();
+        if (save()) return true;
+        Map<String, Long> entries = cooldowns.get(uuid);
+        if (entries != null) {
+            entries.remove(nodeId);
+            if (entries.isEmpty()) cooldowns.remove(uuid);
+        }
+        return false;
     }
 
     public long remainingMillis(UUID uuid, String nodeId) {

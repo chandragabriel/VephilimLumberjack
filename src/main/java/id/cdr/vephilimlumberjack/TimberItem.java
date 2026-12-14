@@ -41,6 +41,22 @@ public final class TimberItem {
         return item;
     }
 
+    public ItemStack createPile(int amount) {
+        ItemStack item = new ItemStack(Material.OAK_LOG, Math.max(1, Math.min(64, amount)));
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(color(plugin.getConfig().getString("chopping.item-name", "&6Pile of Logs")));
+        meta.setLore(List.of(color("&7Raw lumber for the Cutting Station.")));
+        meta.getPersistentDataContainer().set(resourceKey, PersistentDataType.STRING, "lumber");
+        meta.getPersistentDataContainer().set(itemIdKey, PersistentDataType.STRING, "pile_of_logs");
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public boolean isPile(ItemStack item) {
+        return item != null && item.hasItemMeta() && "pile_of_logs".equals(
+                item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING));
+    }
+
     public boolean isTimber(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return false;
         String id = item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING);

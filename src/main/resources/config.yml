@@ -70,3 +70,10 @@ timing:
   chopping: {}
   cutting: {}
   crafting: {}
+
+# Live registered-tree production; old settings.reward-amount is retained for compatibility.
+chopping:
+  processing-seconds: 10
+  reward-amount: 16
+  durability-cost: 3
+  item-name: '&6Pile of Logs'

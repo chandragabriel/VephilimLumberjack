@@ -25,7 +25,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-/** Staff-only reward-free Paper adapter for the reusable timing engine. */
+/** Shared Paper adapter for preview and registered production sessions. */
 final class TimingPreview implements Listener {
     private final CdrVephilimLumberjack plugin;
     private final Map<UUID, Preview> active = new HashMap<>();
@@ -35,6 +35,12 @@ final class TimingPreview implements Listener {
     int size() { return active.size(); }
 
     void start(Player player, TimingEngine.Stage stage) {
+        start(player, stage, null);
+    }
+    void startChopping(Player player, ChoppingJob job) {
+        start(player, TimingEngine.Stage.CHOPPING, job);
+    }
+    private void start(Player player, TimingEngine.Stage stage, ChoppingJob job) {
         stop(player, null);
         plugin.sessions().cancel(player.getUniqueId());
         String prefix = "timing." + stage.name().toLowerCase(java.util.Locale.ROOT) + ".";
@@ -46,7 +52,7 @@ final class TimingPreview implements Listener {
         var rules = new TimingEngine.Rules(duration, setting(prefix, "hits-required", 3, 1, 20),
                 setting(prefix, "miss-tolerance", 0, 0, 10), setting(prefix, "minimum-click-ticks", 5, 1, 40),
                 min, max, good, perfect);
-        Preview p = new Preview(new TimingEngine(stage, rules, new Random(), tick), player.getLocation());
+        Preview p = new Preview(new TimingEngine(stage, rules, new Random(), tick), player.getLocation(), job);
         active.put(player.getUniqueId(), p);
         render(player, p);
     }
@@ -68,6 +74,23 @@ final class TimingPreview implements Listener {
             Preview p = active.get(id);
             if (player == null || !player.isOnline()) { active.remove(id); continue; }
             if (!valid(player, p)) { stop(player, "CANCELLED — movement"); continue; }
+            if (p.job != null) {
+                String invalid = p.job.invalid(player);
+                if (invalid != null) { stop(player, "CANCELLED — " + invalid); continue; }
+            }
+            if (p.processing != null) {
+                if (p.processing.claim(tick)) {
+                    active.remove(id);
+                    guard.put(id, tick + 2);
+                    String failure = p.job.complete(player);
+                    player.sendActionBar(Component.text(failure == null ? "CHOPPING COMPLETE! +" + p.job.reward() + " Pile of Logs" : "CANCELLED — " + failure,
+                            failure == null ? NamedTextColor.GREEN : NamedTextColor.RED));
+                    continue;
+                }
+                if (tick % 10 == 0) p.job.effect(player);
+                renderProcessing(player, p);
+                continue;
+            }
             p.engine.advance(tick);
             if (p.engine.status() != TimingEngine.Status.ACTIVE) { finish(player, p); continue; }
             render(player, p);
@@ -81,9 +104,13 @@ final class TimingPreview implements Listener {
         event.setCancelled(true);
         if (event.getHand() != null && event.getHand() != EquipmentSlot.HAND) return;
         Preview p = active.get(id);
-        if (p == null) return;
+        if (p == null || p.processing != null) return;
         if (event.getAction() != Action.LEFT_CLICK_AIR && event.getAction() != Action.LEFT_CLICK_BLOCK) return;
         if (!valid(player, p)) { stop(player, "CANCELLED — movement"); return; }
+        if (p.job != null) {
+            String invalid = p.job.invalid(player);
+            if (invalid != null) { stop(player, "CANCELLED — " + invalid); return; }
+        }
         TimingEngine.Result result = p.engine.click(tick);
         if (result == TimingEngine.Result.WAIT || result == TimingEngine.Result.FINISHED) return;
         p.feedback = result.name();
@@ -124,6 +151,7 @@ final class TimingPreview implements Listener {
         Preview p = active.remove(id);
         if (p == null) return;
         p.engine.cancel();
+        if (p.processing != null) p.processing.cancel();
         guard.put(id, tick + 2);
         player.sendActionBar(reason == null ? Component.empty() : Component.text(reason, NamedTextColor.RED));
     }
@@ -136,12 +164,17 @@ final class TimingPreview implements Listener {
         guard.clear();
     }
     private void finish(Player player, Preview p) {
+        if (p.job != null && p.engine.status() == TimingEngine.Status.SUCCESS) {
+            p.processing = new ProcessingGate(tick, p.job.durationTicks());
+            renderProcessing(player, p);
+            return;
+        }
         UUID id = player.getUniqueId();
         if (active.remove(id) == null) return;
         guard.put(id, tick + 2);
         boolean success = p.engine.status() == TimingEngine.Status.SUCCESS;
         String reason = success ? "COMPLETE!" : p.engine.frame(tick).remainingTicks() == 0 ? "TIMEOUT!" : "MISS — FAILED!";
-        player.sendActionBar(Component.text(p.engine.stage().name() + " " + reason + " | TEST ONLY",
+        player.sendActionBar(Component.text(p.engine.stage().name() + " " + reason + (p.job == null ? " | TEST ONLY" : ""),
                 success ? NamedTextColor.GREEN : NamedTextColor.RED));
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, success ? 1.8f : 0.5f);
     }
@@ -159,11 +192,20 @@ final class TimingPreview implements Listener {
                 p.feedback.equals("MISS") ? NamedTextColor.RED : NamedTextColor.GREEN));
         player.sendActionBar(bar);
     }
+    private void renderProcessing(Player player, Preview p) {
+        int percent = p.processing.percent(tick);
+        Component bar = Component.text("Chopping the tree... ", NamedTextColor.GOLD);
+        for (int i = 0; i < 20; i++) bar = bar.append(Component.text("■",
+                i < percent / 5 ? NamedTextColor.BLUE : NamedTextColor.DARK_GRAY));
+        player.sendActionBar(bar.append(Component.text(" " + percent + "% | Do not move", NamedTextColor.WHITE)));
+    }
     private static final class Preview {
         final TimingEngine engine;
         final Location origin;
+        final ChoppingJob job;
+        ProcessingGate processing;
         long feedbackUntil;
         String feedback = "";
-        Preview(TimingEngine engine, Location origin) { this.engine = engine; this.origin = origin; }
+        Preview(TimingEngine engine, Location origin, ChoppingJob job) { this.engine = engine; this.origin = origin; this.job = job; }
     }
 }
