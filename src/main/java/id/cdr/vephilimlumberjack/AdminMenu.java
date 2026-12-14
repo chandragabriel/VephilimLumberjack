@@ -280,7 +280,7 @@ final class AdminMenu implements Listener {
         if(!(e.getView().getTopInventory().getHolder() instanceof Page m))return;
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p)||!m.owner.equals(p.getUniqueId())||open.get(m.owner)!=m||m.pending)return;
-        if(!p.hasPermission(ADMIN)){plugin.getServer().getScheduler().runTask(plugin,p::closeInventory);return;}
+        if(!p.hasPermission(ADMIN)){plugin.getServer().getScheduler().runTask(plugin, () -> p.closeInventory());return;}
         ClickType click=e.getClick();
         if(click!=ClickType.LEFT&&click!=ClickType.RIGHT&&click!=ClickType.SHIFT_LEFT&&click!=ClickType.SHIFT_RIGHT&&click!=ClickType.MIDDLE)return;
         if(!m.editors.contains(e.getRawSlot())&&click!=ClickType.LEFT)return;
