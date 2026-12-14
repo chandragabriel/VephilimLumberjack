@@ -92,7 +92,7 @@ public final class NodeManager {
         if (migratedLegacyNode) save();
     }
 
-    public void save() {
+    public boolean save() {
         if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
         YamlConfiguration yaml = new YamlConfiguration();
 
@@ -110,15 +110,23 @@ public final class NodeManager {
             if (!pendingLegacy.contains(node.id())) yaml.set(base + "blocks", serialized);
         }
 
+        java.nio.file.Path temp=null;
         try {
-            yaml.save(file);
+            temp=java.nio.file.Files.createTempFile(file.toPath().getParent(),"nodes-",".tmp");
+            yaml.save(temp.toFile());
+            try {java.nio.file.Files.move(temp,file.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
+            catch(java.nio.file.AtomicMoveNotSupportedException ex){java.nio.file.Files.move(temp,file.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
+            return true;
         } catch (IOException ex) {
             plugin.getLogger().severe("Failed to save nodes.yml: " + ex.getMessage());
-        }
+            return false;
+        } finally {if(temp!=null)try{java.nio.file.Files.deleteIfExists(temp);}catch(IOException ignored){}}
+
     }
 
     public TreeNode create(String rawId, Block block) {
         String id = rawId.toLowerCase(Locale.ROOT);
+        if (!StationRegistry.validId(id) || nodes.containsKey(id) || getByBlock(block)!=null || !isLog(block.getType())) return null;
         TreeNode node = new TreeNode(id, block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
 
         unregisterMembership(id);
@@ -130,18 +138,22 @@ public final class NodeManager {
             captured = List.of(BlockKey.of(block));
         }
         registerMembership(node, captured);
-        save();
-        return node;
+        if(save())return node;
+        unregisterMembership(id);nodes.remove(id);pendingLegacy.remove(id);
+        return null;
     }
 
     public boolean remove(String rawId) {
         String id = rawId.toLowerCase(Locale.ROOT);
         TreeNode removedNode = nodes.remove(id);
         if (removedNode == null) return false;
+        List<BlockKey> previous=List.copyOf(nodeBlocks.getOrDefault(id,List.of()));
+        boolean pending=pendingLegacy.contains(id);
         unregisterMembership(id);
         pendingLegacy.remove(id);
-        save();
-        return true;
+        if(save())return true;
+        nodes.put(id,removedNode);registerMembership(removedNode,previous);if(pending)pendingLegacy.add(id);
+        return false;
     }
 
     public TreeNode get(String rawId) {

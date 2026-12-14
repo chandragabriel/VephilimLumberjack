@@ -1,3 +1,10 @@
+# 2.0.0-RC8 — Admin GUI & QoL
+
+- Native /lumber admin menu with paginated node/station/NPC lists, confirmation, auto IDs, prices, recipes, timing, item samples, settings and diagnostics.
+- Per-click permissions, menu ownership and deferred execution; close on reload/shutdown.
+- Atomic config and node persistence where supported, node rollback on write failure; legacy commands preserved.
+- Eleven new config/validation tests.
+
 # 2.0.0-RC7 — Economy & NPC Foreman
 
 - Per-NPC opt-in product prices, individual/sell-all menu, legacy direct Timber compatibility.

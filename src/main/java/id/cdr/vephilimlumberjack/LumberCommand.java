@@ -28,7 +28,10 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            help(sender);
+            if(sender instanceof Player player && sender.hasPermission("cdrvephilimlumberjack.admin")) {
+                if(plugin.timingPreview().blocksLegacy(player.getUniqueId())) {ui(sender,"&cFinish or cancel the current job first.");return true;}
+                plugin.adminMenu().open(player);
+            } else help(sender);
             return true;
         }
 
@@ -80,6 +83,7 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
                 }
 
                 TreeNode node = plugin.nodes().create(args[2], target);
+                if(node==null){ui(sender,"&cInvalid ID or node save failed.");return;}
                 ui(sender, "&aNode &f" + node.id() + " &adibuat. &7Batang + daun: &f" + plugin.nodes().blockCount(node) + " blok");
             }
             case "remove" -> {
@@ -218,7 +222,7 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
         String economy = Bukkit.getPluginManager().isPluginEnabled("CdrVephilimEconomy") ? "DETECTED" : "NOT DETECTED";
         ui(sender, "&6Lumberjack &fv" + plugin.getPluginMeta().getVersion()
                 + " &7| Nodes: &f" + plugin.nodes().size()
-                + " &7| Hits: &f" + plugin.getConfig().getInt("settings.hits-required", 3)
+                + " &7| Hits: &f" + plugin.getConfig().getInt("timing.chopping.hits-required", plugin.getConfig().getInt("timing.defaults.hits-required", 3))
                 + " &7| Cooldown: &f" + plugin.getConfig().getLong("settings.node-cooldown-seconds", 30L) + "s"
                 + " &7| Sessions: &f" + plugin.sessions().size()
                 + " &7| Stations: &f" + plugin.stations().size()

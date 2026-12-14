@@ -19,6 +19,8 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     private int legacyTicks;
     private StationRegistry stations;
     private TimberSellNpcListener foreman;
+    private AdminMenu adminMenu;
+    AdminMenu adminMenu(){return adminMenu;}
 
     @Override
     public void onEnable() {
@@ -46,6 +48,8 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
         getServer().getPluginManager().registerEvents(timingPreview, this);
         sessionTicker = getServer().getScheduler().runTaskTimer(this, this::tickSessions, 1L, 1L);
 
+        adminMenu=new AdminMenu(this);
+        getServer().getPluginManager().registerEvents(adminMenu,this);
         LumberCommand lumberCommand = new LumberCommand(this);
         PluginCommand command = getCommand("lumber");
         if (command == null) {
@@ -65,6 +69,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     @Override
     public void onDisable() {
         if (sessionTicker != null) sessionTicker.cancel();
+        if(adminMenu!=null)adminMenu.closeAll();
         if (foreman != null) foreman.closeMenus();
         if (timingPreview != null) timingPreview.clear();
         sessions.clear();
@@ -75,6 +80,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
 
     public boolean reloadPlugin() {
         if (!prepareData() || !loadStations()) return false;
+        if(adminMenu!=null)adminMenu.closeAll();
         if (foreman != null) foreman.closeMenus();
         timingPreview.clear();
         sessions.clear();
