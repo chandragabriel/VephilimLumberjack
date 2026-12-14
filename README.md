@@ -2,6 +2,10 @@
 
 MMORPG-style lumber gathering for Vephilim Roleplay.
 
+## 2.0.0-RC2 — Timing Mini-game Engine
+
+Staff preview: /lumber test chopping, /lumber test cutting, /lumber test crafting. Click left in air or at a block while the white pointer is in the blue target; aqua is perfect. Stay within 0.3 blocks of the starting position. Default 3 consecutive successful checks within 300 server ticks (15 seconds at 20 TPS); a miss fails by default. /lumber test cancel exits. The preview grants no item, money, XP or cooldown and preserves ordinary legacy chopping outside the preview. Timing uses a single main-thread ticker, configurable per-stage rules, and no resource pack. New optional timing config defaults work even if the existing schema-1 YAML has no timing section; copy the new section from the bundled config to customize. Native ActionBar is a temporary preview and may conflict with another HUD plugin. Runtime input and HUD behavior must be verified on Paper before promoting RC2.
+
 ## 2.0.0-RC1 — Core Architecture & Migration
 
 RC1 retains legacy three-hit gameplay, old commands, prices, plugin identity and item PDC keys. Timing gameplay starts in RC2. A centralized main-thread ticker expires idle sessions and restores harvested views within roughly one second of cooldown expiry.
@@ -75,7 +79,7 @@ Each Citizens NPC ID may use a different price. `/lumber reload` applies configu
 mvn clean package
 ```
 
-Output: `target/CdrVephilimLumberjack-2.0.0-RC1.jar`
+Output: `target/CdrVephilimLumberjack-2.0.0-RC2.jar`
 
 ## License
 

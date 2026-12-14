@@ -1,5 +1,5 @@
 name: CdrVephilimLumberjack
-version: '2.0.0-RC1'
+version: '2.0.0-RC2'
 main: id.cdr.vephilimlumberjack.CdrVephilimLumberjack
 api-version: '1.21.11'
 authors: [MenkiPlugcore]
@@ -11,7 +11,7 @@ softdepend: [CdrVephilimEconomy]
 commands:
   lumber:
     description: Manage Vephilim lumber nodes and Timber items.
-    usage: /lumber <node|timber|reload|status>
+    usage: /lumber <node|timber|reload|status|test>
     aliases: [vlumber, lumberjack]
 
 permissions:

@@ -15,6 +15,8 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     private final SessionManager sessions = new SessionManager();
     private org.bukkit.scheduler.BukkitTask sessionTicker;
     private boolean dataReady;
+    private TimingPreview timingPreview;
+    private int legacyTicks;
 
     @Override
     public void onEnable() {
@@ -33,7 +35,9 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
         nodeManager.load();
         cooldownManager.load();
         dataReady = true;
-        sessionTicker = getServer().getScheduler().runTaskTimer(this, this::tickSessions, 20L, 20L);
+        timingPreview = new TimingPreview(this);
+        getServer().getPluginManager().registerEvents(timingPreview, this);
+        sessionTicker = getServer().getScheduler().runTaskTimer(this, this::tickSessions, 1L, 1L);
 
         LumberCommand lumberCommand = new LumberCommand(this);
         PluginCommand command = getCommand("lumber");
@@ -54,6 +58,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     @Override
     public void onDisable() {
         if (sessionTicker != null) sessionTicker.cancel();
+        if (timingPreview != null) timingPreview.clear();
         sessions.clear();
         if (visualManager != null) getServer().getOnlinePlayers().forEach(visualManager::restoreAll);
         if (dataReady && nodeManager != null) nodeManager.save();
@@ -62,6 +67,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
 
     public boolean reloadPlugin() {
         if (!prepareData()) return false;
+        timingPreview.clear();
         sessions.clear();
         getServer().getOnlinePlayers().forEach(visualManager::restoreAll);
         reloadConfig();
@@ -84,6 +90,9 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     }
 
     private void tickSessions() {
+        timingPreview.tick();
+        if (++legacyTicks < 20) return;
+        legacyTicks = 0;
         long delay = Math.max(0L, getConfig().getLong("settings.hit-delay-ms", 650L));
         long timeout = Math.max(delay, getConfig().getLong("settings.progress-reset-ms", 5000L));
         sessions.expire(System.currentTimeMillis(), timeout);
@@ -91,6 +100,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     }
 
     public SessionManager sessions() { return sessions; }
+    TimingPreview timingPreview() { return timingPreview; }
 
     private void setupTimberSellerNpc() {
         RegisteredServiceProvider<Economy> registration = getServer().getServicesManager().getRegistration(Economy.class);

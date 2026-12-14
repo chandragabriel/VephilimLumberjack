@@ -1,3 +1,11 @@
+# 2.0.0-RC2 — Timing Mini-game Engine
+
+- Pure tick-based timing engine with configurable rules, randomized rounds, GOOD/PERFECT/MISS, consecutive hits, timeout and click debounce.
+- Staff-only native HUD preview for all three stages; no material or economy rewards.
+- Cancel on movement, damage, teleport, death, logout, reload and shutdown.
+- Single centralized ticker; existing logging gameplay and data remain unchanged outside previews.
+- Add 13 timing engine tests; retain eight RC1 tests.
+
 # 2.0.0-RC1 — Core Architecture & Migration
 
 - Add additive schema migration with backups and explicit YAML validation.

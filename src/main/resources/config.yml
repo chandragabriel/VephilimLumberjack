@@ -55,3 +55,18 @@ messages:
   npc-sold: '&aTerjual &f{amount} Timber &7| &a+{money}'
   npc-sale-failed: '&cPenjualan gagal. Timber kamu sudah dikembalikan.'
   npc-invalid-price: '&cNPC pembeli Timber ini belum memiliki harga yang valid.'
+
+# RC2 staff-only timing preview. Optional stage overrides inherit defaults.
+timing:
+  defaults:
+    duration-seconds: 15
+    hits-required: 3
+    miss-tolerance: 0
+    minimum-click-ticks: 5
+    traverse-min-ticks: 24
+    traverse-max-ticks: 36
+    good-radius-cells: 4
+    perfect-radius-cells: 1
+  chopping: {}
+  cutting: {}
+  crafting: {}

@@ -31,6 +31,10 @@ public final class LumberListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onInteract(PlayerInteractEvent event) {
+        if (plugin.timingPreview().blocksLegacy(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+            return;
+        }
         Action interactAction = event.getAction();
         if (interactAction != Action.LEFT_CLICK_BLOCK && interactAction != Action.RIGHT_CLICK_BLOCK) return;
         if (event.getHand() != null && event.getHand() != EquipmentSlot.HAND) return;
