@@ -17,6 +17,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     private boolean dataReady;
     private TimingPreview timingPreview;
     private int legacyTicks;
+    private StationRegistry stations;
 
     @Override
     public void onEnable() {
@@ -26,6 +27,11 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
             return;
         }
         reloadConfig();
+        stations = new StationRegistry(getDataFolder().toPath());
+        if (!loadStations()) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
 
         nodeManager = new NodeManager(this);
         cooldownManager = new CooldownManager(this);
@@ -66,7 +72,7 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
     }
 
     public boolean reloadPlugin() {
-        if (!prepareData()) return false;
+        if (!prepareData() || !loadStations()) return false;
         timingPreview.clear();
         sessions.clear();
         getServer().getOnlinePlayers().forEach(visualManager::restoreAll);
@@ -75,6 +81,16 @@ public final class CdrVephilimLumberjack extends JavaPlugin {
         cooldownManager.load();
         getServer().getOnlinePlayers().forEach(visualManager::reapplyActiveCooldowns);
         return true;
+    }
+
+    StationRegistry stations() { return stations; }
+
+    private boolean loadStations() {
+        try { stations.load(); return true; }
+        catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException ex) {
+            getLogger().severe("Station data load failed: " + ex.getMessage());
+            return false;
+        }
     }
 
     private boolean prepareData() {

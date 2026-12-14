@@ -12,7 +12,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.Damageable;
 
 /** A single registered tree harvest. Nothing is consumed before completion. */
-final class ChoppingJob {
+final class ChoppingJob implements ProductionJob {
     private final CdrVephilimLumberjack plugin;
     private final TreeNode node;
     private final Location target;
@@ -30,8 +30,8 @@ final class ChoppingJob {
         this.seconds = Math.max(1, Math.min(120, plugin.getConfig().getInt("chopping.processing-seconds", 10)));
         this.cooldown = Math.max(1L, Math.min(86400L, plugin.getConfig().getLong("settings.node-cooldown-seconds", 30L))) * 1000L;
     }
-    int durationTicks() { return seconds * 20; }
-    String invalid(Player player) {
+    public int durationTicks() { return seconds * 20; }
+    public String invalid(Player player) {
         if (plugin.nodes().get(node.id()) != node) return "NODE CHANGED";
         if (!player.getWorld().equals(target.getWorld())
                 || !player.getWorld().isChunkLoaded(target.getBlockX() >> 4, target.getBlockZ() >> 4)) return "OUT OF RANGE";
@@ -42,14 +42,14 @@ final class ChoppingJob {
                 || tool.getType() != plugin.requiredTool()) return "TOOL CHANGED";
         return null;
     }
-    void effect(Player player) {
+    public void effect(Player player) {
         Block block = target.getBlock();
         player.playSound(target, Sound.BLOCK_WOOD_HIT, 0.65f, 0.9f);
         player.spawnParticle(Particle.BLOCK, target.clone().add(0.5, 0.5, 0.5),
                 8, 0.25, 0.25, 0.25, 0.05, block.getBlockData());
         player.swingMainHand();
     }
-    String complete(Player player) {
+    public String complete(Player player) {
         String reason = invalid(player);
         if (reason != null) return reason;
         PlayerInventory inv = player.getInventory();
@@ -78,6 +78,8 @@ final class ChoppingJob {
         return null;
     }
     int reward() { return reward; }
+    public String processingLabel() { return "Chopping the tree... "; }
+    public String completionMessage() { return "CHOPPING COMPLETE! +" + reward + " Pile of Logs"; }
     static boolean fits(ItemStack[] storage, ItemStack output) {
         int remaining = output.getAmount();
         for (ItemStack item : storage) {

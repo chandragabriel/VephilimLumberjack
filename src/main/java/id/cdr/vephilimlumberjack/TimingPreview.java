@@ -40,7 +40,10 @@ final class TimingPreview implements Listener {
     void startChopping(Player player, ChoppingJob job) {
         start(player, TimingEngine.Stage.CHOPPING, job);
     }
-    private void start(Player player, TimingEngine.Stage stage, ChoppingJob job) {
+    void startCutting(Player player, CuttingJob job) {
+        start(player, TimingEngine.Stage.CUTTING, job);
+    }
+    private void start(Player player, TimingEngine.Stage stage, ProductionJob job) {
         stop(player, null);
         plugin.sessions().cancel(player.getUniqueId());
         String prefix = "timing." + stage.name().toLowerCase(java.util.Locale.ROOT) + ".";
@@ -83,7 +86,7 @@ final class TimingPreview implements Listener {
                     active.remove(id);
                     guard.put(id, tick + 2);
                     String failure = p.job.complete(player);
-                    player.sendActionBar(Component.text(failure == null ? "CHOPPING COMPLETE! +" + p.job.reward() + " Pile of Logs" : "CANCELLED — " + failure,
+                    player.sendActionBar(Component.text(failure == null ? p.job.completionMessage() : "CANCELLED — " + failure,
                             failure == null ? NamedTextColor.GREEN : NamedTextColor.RED));
                     continue;
                 }
@@ -194,7 +197,7 @@ final class TimingPreview implements Listener {
     }
     private void renderProcessing(Player player, Preview p) {
         int percent = p.processing.percent(tick);
-        Component bar = Component.text("Chopping the tree... ", NamedTextColor.GOLD);
+        Component bar = Component.text(p.job.processingLabel(), NamedTextColor.GOLD);
         for (int i = 0; i < 20; i++) bar = bar.append(Component.text("■",
                 i < percent / 5 ? NamedTextColor.BLUE : NamedTextColor.DARK_GRAY));
         player.sendActionBar(bar.append(Component.text(" " + percent + "% | Do not move", NamedTextColor.WHITE)));
@@ -202,10 +205,10 @@ final class TimingPreview implements Listener {
     private static final class Preview {
         final TimingEngine engine;
         final Location origin;
-        final ChoppingJob job;
+        final ProductionJob job;
         ProcessingGate processing;
         long feedbackUntil;
         String feedback = "";
-        Preview(TimingEngine engine, Location origin, ChoppingJob job) { this.engine = engine; this.origin = origin; this.job = job; }
+        Preview(TimingEngine engine, Location origin, ProductionJob job) { this.engine = engine; this.origin = origin; this.job = job; }
     }
 }

@@ -34,9 +34,21 @@ public final class LumberListener implements Listener {
         }
         Action interactAction = event.getAction();
         if (interactAction != Action.LEFT_CLICK_BLOCK && interactAction != Action.RIGHT_CLICK_BLOCK) return;
-        if (event.getHand() != null && event.getHand() != EquipmentSlot.HAND) return;
         Block block = event.getClickedBlock();
         if (block == null) return;
+        StationRegistry.Station station = plugin.stations().get(block);
+        if (station != null) {
+            event.setCancelled(true);
+            if (event.getHand() != EquipmentSlot.HAND || interactAction != Action.RIGHT_CLICK_BLOCK) return;
+            if (station.stage() != TimingEngine.Stage.CUTTING) return;
+            Player worker = event.getPlayer();
+            CuttingJob job = new CuttingJob(plugin, station, block.getLocation());
+            String reason = job.ready(worker);
+            if (reason != null) { action(worker, plugin.color("&c" + reason)); return; }
+            plugin.timingPreview().startCutting(worker, job);
+            return;
+        }
+        if (event.getHand() != null && event.getHand() != EquipmentSlot.HAND) return;
 
         TreeNode node = plugin.nodes().getByBlock(block);
         if (node == null) return;
@@ -85,18 +97,18 @@ public final class LumberListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onBreak(BlockBreakEvent event) {
-        if (plugin.nodes().getByBlock(event.getBlock()) != null) event.setCancelled(true);
+        if (plugin.nodes().getByBlock(event.getBlock()) != null || plugin.stations().get(event.getBlock()) != null) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onPlace(org.bukkit.event.block.BlockPlaceEvent event) {
-        if (plugin.timber().isPile(event.getItemInHand())) event.setCancelled(true);
+        if (plugin.timber().isProduction(event.getItemInHand())) event.setCancelled(true);
     }
 
     @EventHandler
     public void onPrepareCraft(org.bukkit.event.inventory.PrepareItemCraftEvent event) {
         for (ItemStack item : event.getInventory().getMatrix()) {
-            if (plugin.timber().isPile(item)) {
+            if (plugin.timber().isProduction(item)) {
                 event.getInventory().setResult(null);
                 return;
             }

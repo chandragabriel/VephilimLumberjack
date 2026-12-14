@@ -77,3 +77,12 @@ chopping:
   reward-amount: 16
   durability-cost: 3
   item-name: '&6Pile of Logs'
+
+# One recipe per cutting station; old config files inherit these defaults.
+cutting:
+  input-logs: 16
+  output-planks: 48
+  output-bark: 3
+  processing-seconds: 8
+  planks-name: '&6Wood Planks'
+  bark-name: '&6Wood Bark'

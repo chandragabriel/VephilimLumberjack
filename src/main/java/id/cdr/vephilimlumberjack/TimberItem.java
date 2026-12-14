@@ -52,6 +52,29 @@ public final class TimberItem {
         return item;
     }
 
+    public ItemStack createPlanks(int amount) {
+        return production(Material.OAK_PLANKS, "wood_planks", "cutting.planks-name", "&6Wood Planks", amount);
+    }
+    public ItemStack createBark(int amount) {
+        return production(Material.STICK, "wood_bark", "cutting.bark-name", "&6Wood Bark", amount);
+    }
+    private ItemStack production(Material material, String id, String path, String fallback, int amount) {
+        ItemStack item = new ItemStack(material, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(color(plugin.getConfig().getString(path, fallback)));
+        meta.setLore(List.of(color("&7Vephilim production material.")));
+        meta.getPersistentDataContainer().set(resourceKey, PersistentDataType.STRING, "lumber");
+        meta.getPersistentDataContainer().set(itemIdKey, PersistentDataType.STRING, id);
+        item.setItemMeta(meta);
+        return item;
+    }
+    public boolean isPlanks(ItemStack item) { return hasId(item, "wood_planks"); }
+    public boolean isBark(ItemStack item) { return hasId(item, "wood_bark"); }
+    public boolean isProduction(ItemStack item) { return isPile(item) || isPlanks(item) || isBark(item); }
+    private boolean hasId(ItemStack item, String id) {
+        return item != null && item.hasItemMeta() && id.equals(item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING));
+    }
+
     public boolean isPile(ItemStack item) {
         return item != null && item.hasItemMeta() && "pile_of_logs".equals(
                 item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING));

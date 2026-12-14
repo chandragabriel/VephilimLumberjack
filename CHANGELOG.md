@@ -1,3 +1,11 @@
+# 2.0.0-RC4 — Cutting Station
+
+- Registered persistent Stonecutter workstations and staff setup commands.
+- Shared production job interface for chopping/cutting; independent per-player sessions.
+- Configurable tagged log-to-planks/bark recipe and eight-second default processing.
+- Copy-on-write inventory plan, revalidated at completion; both outputs must fit before any input changes.
+- Ten new tests, including inventory planning and station ID validation.
+
 # 2.0.0-RC3 — Immersive Chopping
 
 - Registered trees now launch the timing engine, then a one-shot processing phase.

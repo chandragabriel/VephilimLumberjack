@@ -2,6 +2,10 @@
 
 MMORPG-style lumber gathering for Vephilim Roleplay.
 
+## 2.0.0-RC4 — Cutting Station
+
+Place a Stonecutter, aim at it and run /lumber station create sawmill_01 as an admin. Use /lumber station list or /lumber station remove sawmill_01. Registered stations persist in stations.yml, block vanilla interaction and player block breaking, and allow independent jobs for multiple players. Unregistered stonecutters retain vanilla behavior. Right-click to begin with 16 tagged Pile of Logs anywhere in storage; three successful timing checks and eight seconds of processing produce 48 Wood Planks and 3 Wood Bark. Input is not reserved or consumed until completion; the inventory is re-planned at completion and replaced only if the full recipe fits. Cancellation, missing input or full inventory does not consume materials. Native HUD and legacy commands remain. Outputs are tagged and not sold by the legacy Timber seller. Existing YAML inherits the new cutting defaults; copy the section from bundled config to customize. This is not crash-atomic across disk and inventory; vanilla conversion hardening, full transaction recovery and runtime qualification remain later work.
+
 ## 2.0.0-RC3 — Immersive Chopping
 
 Use the configured axe to click any registered trunk. Complete three timing checks, then stay still during the ten-second processing phase. Sound, client-side wood particles and arm swings accompany processing. On completion receive 16 tagged Pile of Logs, lose three durability points (unless unbreakable), and start the existing per-player cooldown. The actual tree is not removed. If inventory is full, movement/damage occurs, tool or node changes, or the cooldown save fails, production cancels before reward. Existing Timber remains accepted by the legacy seller; Pile of Logs deliberately has a separate tag and is not sold yet. Cutting and updated economy follow in later RCs. No resource pack is required. New chopping defaults apply to old YAML; copy the chopping section from the bundled config to override. Legacy hit/reward settings no longer control live chopping. Vanilla block placement and crafting-grid use of Pile of Logs are blocked; other vanilla conversion paths and crash-atomic inventory recovery require later hardening. Staff preview commands remain reward-free. Test on staging before deployment.
@@ -83,7 +87,7 @@ Each Citizens NPC ID may use a different price. `/lumber reload` applies configu
 mvn clean package
 ```
 
-Output: `target/CdrVephilimLumberjack-2.0.0-RC3.jar`
+Output: `target/CdrVephilimLumberjack-2.0.0-RC4.jar`
 
 ## License
 

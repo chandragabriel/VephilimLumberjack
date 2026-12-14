@@ -38,6 +38,7 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
             case "reload" -> handleReload(sender);
             case "status" -> handleStatus(sender);
             case "test" -> handleTest(sender, args);
+            case "station" -> handleStation(sender, args);
             default -> help(sender);
         }
         return true;
@@ -162,6 +163,34 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
         else ui(sender, "&cReload gagal. Periksa log server.");
     }
 
+    private void handleStation(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("cdrvephilimlumberjack.admin")) { noPermission(sender); return; }
+        if (args.length < 2) { ui(sender, "&e/lumber station <create|remove|list> [id]"); return; }
+        try {
+            switch (args[1].toLowerCase(Locale.ROOT)) {
+                case "create" -> {
+                    if (!(sender instanceof Player player) || args.length != 3) {
+                        ui(sender, "&eLook at a Stonecutter and use /lumber station create <id>"); return;
+                    }
+                    Block block = player.getTargetBlockExact(6);
+                    if (block == null || block.getType() != org.bukkit.Material.STONECUTTER) {
+                        ui(sender, "&cLook at a Stonecutter."); return;
+                    }
+                    ui(sender, plugin.stations().create(args[2], block) ? "&aCutting station registered." : "&cInvalid or duplicate station ID/position.");
+                }
+                case "remove" -> {
+                    if (args.length != 3) { ui(sender, "&e/lumber station remove <id>"); return; }
+                    ui(sender, plugin.stations().remove(args[2]) ? "&aStation removed." : "&cStation not found.");
+                }
+                case "list" -> ui(sender, "&6Stations: &f" + String.join(", ", plugin.stations().ids()));
+                default -> ui(sender, "&e/lumber station <create|remove|list> [id]");
+            }
+        } catch (java.io.IOException ex) {
+            plugin.getLogger().severe("Station save failed: " + ex.getMessage());
+            ui(sender, "&cStation save failed.");
+        }
+    }
+
     private void handleTest(CommandSender sender, String[] args) {
         if (!sender.hasPermission("cdrvephilimlumberjack.admin")) { noPermission(sender); return; }
         if (!(sender instanceof Player player)) { ui(sender, "&cPlayer only."); return; }
@@ -188,12 +217,13 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
                 + " &7| Hits: &f" + plugin.getConfig().getInt("settings.hits-required", 3)
                 + " &7| Cooldown: &f" + plugin.getConfig().getLong("settings.node-cooldown-seconds", 30L) + "s"
                 + " &7| Sessions: &f" + plugin.sessions().size()
+                + " &7| Stations: &f" + plugin.stations().size()
                 + " &7| Timing: &f" + plugin.timingPreview().size()
                 + " &7| Economy: &f" + economy);
     }
 
     private void help(CommandSender sender) {
-        ui(sender, "&6/lumber &7| &fnode create/remove/list/info &7| &ftimber give &7| &freload &7| &fstatus");
+        ui(sender, "&6/lumber &7| &fnode create/remove/list/info &7| &ftimber give &7| &fstation &7| &freload &7| &fstatus");
     }
 
     private void noPermission(CommandSender sender) {
@@ -215,7 +245,11 @@ public final class LumberCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return filter(sender.hasPermission("cdrvephilimlumberjack.admin") ? List.of("node", "timber", "reload", "status", "test") : List.of("node", "timber", "reload", "status"), args[0]);
+        if (args.length == 1) return filter(sender.hasPermission("cdrvephilimlumberjack.admin") ? List.of("node", "timber", "reload", "status", "test", "station") : List.of("node", "timber", "reload", "status"), args[0]);
+        if (args[0].equalsIgnoreCase("station") && sender.hasPermission("cdrvephilimlumberjack.admin")) {
+            if (args.length == 2) return filter(List.of("create", "remove", "list"), args[1]);
+            if (args.length == 3 && args[1].equalsIgnoreCase("remove")) return filter(plugin.stations().ids(), args[2]);
+        }
         if (args.length == 2 && args[0].equalsIgnoreCase("test") && sender.hasPermission("cdrvephilimlumberjack.admin")) return filter(List.of("chopping", "cutting", "crafting", "cancel"), args[1]);
         if (args.length == 2 && args[0].equalsIgnoreCase("node")) {
             return filter(List.of("create", "remove", "list", "info"), args[1]);
