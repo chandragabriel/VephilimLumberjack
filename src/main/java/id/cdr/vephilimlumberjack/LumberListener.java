@@ -41,6 +41,7 @@ public final class LumberListener implements Listener {
             event.setCancelled(true);
             if (event.getHand() != EquipmentSlot.HAND || interactAction != Action.RIGHT_CLICK_BLOCK) return;
             Player worker = event.getPlayer();
+            if (!ProductionEligibility.allows(worker.getGameMode())) { action(worker, plugin.color("&cProduction requires Survival or Adventure.")); return; }
             StationJob job = new StationJob(plugin, station, block.getLocation());
             String reason = job.ready(worker);
             if (reason != null) { action(worker, plugin.color("&c" + reason)); return; }
@@ -57,6 +58,7 @@ public final class LumberListener implements Listener {
         event.setCancelled(true);
 
         Player player = event.getPlayer();
+        if (!ProductionEligibility.allows(player.getGameMode())) { action(player, plugin.color("&cProduction requires Survival or Adventure.")); return; }
 
         if (!Tag.LOGS.isTagged(block.getType())) {
             action(player, plugin.message("messages.hit-leaves", "&eTebang bagian batang pohon."));

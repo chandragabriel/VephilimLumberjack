@@ -67,7 +67,7 @@ final class TimingPreview implements Listener {
     boolean blocksLegacy(UUID id) { return active.containsKey(id) || guard.getOrDefault(id, -1L) >= tick; }
     private boolean valid(Player player, Preview p) {
         Location current = player.getLocation();
-        return !player.isDead() && player.isOnline() && current.getWorld().equals(p.origin.getWorld())
+        return !player.isDead() && player.isOnline() && (p.job == null || ProductionEligibility.allows(player.getGameMode())) && current.getWorld().equals(p.origin.getWorld())
                 && current.distanceSquared(p.origin) <= 0.09;
     }
     void tick() {
@@ -159,6 +159,11 @@ final class TimingPreview implements Listener {
         Preview p=active.get(event.getPlayer().getUniqueId());
         Location to=event.getTo();
         if(p!=null&&to!=null&&(!to.getWorld().equals(p.origin.getWorld())||to.distanceSquared(p.origin)>0.09))stop(event.getPlayer(),"CANCELLED — movement");
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void gameMode(org.bukkit.event.player.PlayerGameModeChangeEvent event){
+        Preview p=active.get(event.getPlayer().getUniqueId());
+        if(p!=null&&p.job!=null&&!ProductionEligibility.allows(event.getNewGameMode()))stop(event.getPlayer(),"CANCELLED — game mode");
     }
     @EventHandler public void death(PlayerDeathEvent event) { stop(event.getEntity(), null); }
     @EventHandler public void quit(PlayerQuitEvent event) {

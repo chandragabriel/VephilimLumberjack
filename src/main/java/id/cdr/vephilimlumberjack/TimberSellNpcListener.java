@@ -35,7 +35,7 @@ public final class TimberSellNpcListener implements Listener {
         return ForemanPrices.read(plugin.getConfig().getConfigurationSection("npc-sell.npcs"),npcId);
     }
     private boolean blocked(Player player) {
-        return plugin.timingPreview().blocksLegacy(player.getUniqueId()) || inFlight.contains(player.getUniqueId())
+        return !ProductionEligibility.allows(player.getGameMode()) || plugin.timingPreview().blocksLegacy(player.getUniqueId()) || inFlight.contains(player.getUniqueId())
                 || journal.blocked(player.getUniqueId());
     }
     private boolean near(Player player,NPC npc) {
@@ -168,7 +168,16 @@ public final class TimberSellNpcListener implements Listener {
                 action(player,"&cSale unavailable: journal save failed.");return;
             }
             plugin.getLogger().info("FOREMAN PREPARED "+audit);
-            inventory.setStorageContents(after);
+            try {
+                inventory.setStorageContents(after);
+                // Ask Paper to persist the removed items before contacting Vault.
+                // This reduces, but does not eliminate, the cross-system crash window.
+                player.saveData();
+            } catch (RuntimeException ex) {
+                plugin.getLogger().log(java.util.logging.Level.SEVERE,"FOREMAN INVENTORY UNKNOWN "+audit,ex);
+                action(player,"&cInventory state uncertain. Contact staff: "+transaction);
+                return;
+            }
             EconomyResponse response;
             try{response=economy.depositPlayer(player,quote.total().doubleValue());}
             catch(RuntimeException ex){
@@ -184,7 +193,14 @@ public final class TimberSellNpcListener implements Listener {
             }
             if(!response.transactionSuccess()){
                 // Restore the original stacks and slots rather than recreating items and losing metadata.
-                inventory.setStorageContents(before);
+                try {
+                    inventory.setStorageContents(before);
+                    player.saveData();
+                } catch(RuntimeException ex) {
+                    plugin.getLogger().log(java.util.logging.Level.SEVERE,"FOREMAN REFUND UNKNOWN "+audit,ex);
+                    action(player,"&cRefund state uncertain. Contact staff: "+transaction);
+                    return;
+                }
                 finalizeSale(player,id,transaction,"REJECTED");
                 plugin.getLogger().warning("FOREMAN REJECTED "+audit+" error="+response.errorMessage);
                 action(player,"&cSale failed. Original items restored.");

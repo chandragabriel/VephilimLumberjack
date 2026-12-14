@@ -1,3 +1,9 @@
+# 2.0.0-RC10 — Qualification candidate
+
+- Block live production and sales in Creative/Spectator; cancel live jobs on disallowed mode changes.
+- Request player-data persistence before Vault deposits and after explicit rejected-sale restoration; fail closed on exceptions.
+- Add five mode policy tests and a staging release checklist. No stable tag until runtime qualification passes.
+
 # 2.0.0-RC9 — Security & Performance Hardening
 
 - Persistent pending/archived sale journal with exact sold-stack evidence, fail-closed restart quarantine, and console reconciliation.
