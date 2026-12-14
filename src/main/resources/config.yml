@@ -93,3 +93,12 @@ crafting:
   output-boxes: 2
   processing-seconds: 12
   box-name: '&6Wooden Box'
+
+# ItemsAdder production model support. Missing registry entries fall back to tagged vanilla materials.
+itemsadder:
+  enabled: true
+
+# Custom mode requires the RC6 asset pack v1.1 in the server's published resource pack.
+# Enable only after pack installation; native remains the safe default.
+hud:
+  mode: native

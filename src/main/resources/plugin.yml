@@ -1,12 +1,12 @@
 name: CdrVephilimLumberjack
-version: '2.0.0-RC5'
+version: '2.0.0-RC6'
 main: id.cdr.vephilimlumberjack.CdrVephilimLumberjack
 api-version: '1.21.11'
 authors: [MenkiPlugcore]
 description: MMORPG-style per-player lumber gathering for Vephilim Roleplay.
 website: https://github.com/MenkiPlugcore/CdrVephilimLumberjack
 depend: [Citizens, Vault]
-softdepend: [CdrVephilimEconomy]
+softdepend: [CdrVephilimEconomy, ItemsAdder]
 
 commands:
   lumber:

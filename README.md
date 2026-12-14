@@ -1,3 +1,9 @@
+## 2.0.0-RC6 — Custom HUD & ItemsAdder
+
+Install the separate VephilimLumberjack-RC6-AssetPack-v1.1.zip contents folders into ItemsAdder and rebuild/publish with /iazip. The four production outputs use optional ItemsAdder CustomStack integration with stable existing plugin PDC; tagged RC3–RC5 materials remain valid. The exact four namespaced ItemsAdder IDs are also recognized from administrator-given items. Old items are not rewritten in player inventories. Legacy Timber seller remains unchanged. Missing ItemsAdder or registry entries use tagged vanilla fallback. The optional adapter calls the documented CustomStack methods without linking at startup.
+
+To enable the custom HUD, add hud.mode: custom to config.yml after pack install and run /lumber reload. Native mode is the safe default; the custom renderer is also gated by Player.hasResourcePack(), which reports the last pack status, not the identity of the loaded font. Glyph contract: vephilim_lumberjack:hud; E100–E107 timing, E110–E11A processing, E120–E128 combos/feedback/icons, E1FF spacing. It uses tiled atlas glyphs derived from the supplied assets, not a replacement of the Minecraft default font. It respects the actual configurable GOOD/PERFECT radius and clips processing by 248 source pixels. It remains ActionBar-based; other plugins writing ActionBar can still conflict. No live Minecraft/ItemsAdder testing has been performed. Asset pack is delivered separately; not bundled in the JAR or stored in this repository.
+
 # CdrVephilimLumberjack
 
 MMORPG-style lumber gathering for Vephilim Roleplay.

@@ -15,11 +15,13 @@ public final class TimberItem {
     private final CdrVephilimLumberjack plugin;
     private final NamespacedKey resourceKey;
     private final NamespacedKey itemIdKey;
+    private final ItemsAdderBridge itemsAdder;
 
     public TimberItem(CdrVephilimLumberjack plugin) {
         this.plugin = plugin;
         this.resourceKey = new NamespacedKey(plugin, "vephilim_resource");
         this.itemIdKey = new NamespacedKey(plugin, "item_id");
+        this.itemsAdder = new ItemsAdderBridge(plugin);
     }
 
     public ItemStack create(int amount) {
@@ -42,16 +44,8 @@ public final class TimberItem {
     }
 
     public ItemStack createPile(int amount) {
-        ItemStack item = new ItemStack(Material.OAK_LOG, Math.max(1, Math.min(64, amount)));
-        ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(color(plugin.getConfig().getString("chopping.item-name", "&6Pile of Logs")));
-        meta.setLore(List.of(color("&7Raw lumber for the Cutting Station.")));
-        meta.getPersistentDataContainer().set(resourceKey, PersistentDataType.STRING, "lumber");
-        meta.getPersistentDataContainer().set(itemIdKey, PersistentDataType.STRING, "pile_of_logs");
-        item.setItemMeta(meta);
-        return item;
+        return production(Material.OAK_LOG, "pile_of_logs", "chopping.item-name", "&6Pile of Logs", amount);
     }
-
     public ItemStack createPlanks(int amount) {
         return production(Material.OAK_PLANKS, "wood_planks", "cutting.planks-name", "&6Wood Planks", amount);
     }
@@ -61,28 +55,32 @@ public final class TimberItem {
     public ItemStack createBox(int amount) {
         return production(Material.CHEST, "wooden_box", "crafting.box-name", "&6Wooden Box", amount);
     }
-    public boolean isBox(ItemStack item) { return hasId(item, "wooden_box"); }
-    private ItemStack production(Material material, String id, String path, String fallback, int amount) {
-        ItemStack item = new ItemStack(material, Math.max(1, amount));
+    private ItemStack production(Material fallback, String id, String path, String name, int amount) {
+        int count = Math.max(1, Math.min(64, amount));
+        ItemStack item = itemsAdder.create(id, count);
+        boolean nativeFallback = item == null;
+        if (nativeFallback) item = new ItemStack(fallback, count);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(color(plugin.getConfig().getString(path, fallback)));
-        meta.setLore(List.of(color("&7Vephilim production material.")));
+        if (nativeFallback) {
+            meta.setDisplayName(color(plugin.getConfig().getString(path, name)));
+            meta.setLore(List.of(color("&7Vephilim production material.")));
+        }
         meta.getPersistentDataContainer().set(resourceKey, PersistentDataType.STRING, "lumber");
         meta.getPersistentDataContainer().set(itemIdKey, PersistentDataType.STRING, id);
         item.setItemMeta(meta);
         return item;
     }
-    public boolean isPlanks(ItemStack item) { return hasId(item, "wood_planks"); }
-    public boolean isBark(ItemStack item) { return hasId(item, "wood_bark"); }
-    public boolean isProduction(ItemStack item) { return isPile(item) || isPlanks(item) || isBark(item) || isBox(item); }
-    private boolean hasId(ItemStack item, String id) {
-        return item != null && item.hasItemMeta() && id.equals(item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING));
+    private String productionId(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return null;
+        String id = item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING);
+        if (ItemsAdderBridge.isProductionId(id)) return id;
+        return itemsAdder.identify(item);
     }
-
-    public boolean isPile(ItemStack item) {
-        return item != null && item.hasItemMeta() && "pile_of_logs".equals(
-                item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING));
-    }
+    public boolean isPile(ItemStack item) { return "pile_of_logs".equals(productionId(item)); }
+    public boolean isPlanks(ItemStack item) { return "wood_planks".equals(productionId(item)); }
+    public boolean isBark(ItemStack item) { return "wood_bark".equals(productionId(item)); }
+    public boolean isBox(ItemStack item) { return "wooden_box".equals(productionId(item)); }
+    public boolean isProduction(ItemStack item) { return productionId(item) != null; }
 
     public boolean isTimber(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return false;

@@ -31,7 +31,8 @@ final class TimingPreview implements Listener {
     private final Map<UUID, Preview> active = new HashMap<>();
     private final Map<UUID, Long> guard = new HashMap<>();
     private long tick;
-    TimingPreview(CdrVephilimLumberjack plugin) { this.plugin = plugin; }
+    private final CustomHud customHud;
+    TimingPreview(CdrVephilimLumberjack plugin) { this.plugin = plugin; this.customHud = new CustomHud(plugin); }
     int size() { return active.size(); }
 
     void start(Player player, TimingEngine.Stage stage) {
@@ -86,8 +87,9 @@ final class TimingPreview implements Listener {
                     active.remove(id);
                     guard.put(id, tick + 2);
                     String failure = p.job.complete(player);
-                    player.sendActionBar(Component.text(failure == null ? p.job.completionMessage() : "CANCELLED — " + failure,
-                            failure == null ? NamedTextColor.GREEN : NamedTextColor.RED));
+                    String message = failure == null ? p.job.completionMessage() : "CANCELLED — " + failure;
+                    if (customHud.enabled(player)) customHud.result(player, p.engine.stage(), failure == null ? "COMPLETE" : "", message, failure == null);
+                    else player.sendActionBar(Component.text(message, failure == null ? NamedTextColor.GREEN : NamedTextColor.RED));
                     continue;
                 }
                 if (tick % 10 == 0) p.job.effect(player);
@@ -177,12 +179,17 @@ final class TimingPreview implements Listener {
         guard.put(id, tick + 2);
         boolean success = p.engine.status() == TimingEngine.Status.SUCCESS;
         String reason = success ? "COMPLETE!" : p.engine.frame(tick).remainingTicks() == 0 ? "TIMEOUT!" : "MISS — FAILED!";
-        player.sendActionBar(Component.text(p.engine.stage().name() + " " + reason + (p.job == null ? " | TEST ONLY" : ""),
-                success ? NamedTextColor.GREEN : NamedTextColor.RED));
+        String message = p.engine.stage().name() + " " + reason + (p.job == null ? " | TEST ONLY" : "");
+        if (customHud.enabled(player)) customHud.result(player, p.engine.stage(), success ? "COMPLETE" : reason.startsWith("MISS") ? "MISS" : "", message, success);
+        else player.sendActionBar(Component.text(message, success ? NamedTextColor.GREEN : NamedTextColor.RED));
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, success ? 1.8f : 0.5f);
     }
     private void render(Player player, Preview p) {
         TimingEngine.Frame f = p.engine.frame(tick);
+        if (customHud.enabled(player)) {
+            customHud.timing(player, p.engine.stage(), f, p.engine.rules().hitsRequired(), p.feedbackUntil > tick ? p.feedback : "");
+            return;
+        }
         Component bar = Component.text(p.engine.stage().name() + " " + ((f.remainingTicks() + 19) / 20) + "s ", NamedTextColor.GOLD);
         for (int i = 0; i < TimingEngine.CELLS; i++) {
             int d = Math.abs(i - f.target());
@@ -197,6 +204,10 @@ final class TimingPreview implements Listener {
     }
     private void renderProcessing(Player player, Preview p) {
         int percent = p.processing.percent(tick);
+        if (customHud.enabled(player)) {
+            customHud.processing(player, p.engine.stage(), percent);
+            return;
+        }
         Component bar = Component.text(p.job.processingLabel(), NamedTextColor.GOLD);
         for (int i = 0; i < 20; i++) bar = bar.append(Component.text("■",
                 i < percent / 5 ? NamedTextColor.BLUE : NamedTextColor.DARK_GRAY));

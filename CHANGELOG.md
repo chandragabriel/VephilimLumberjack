@@ -1,3 +1,10 @@
+# 2.0.0-RC6 — Custom HUD & Immersive Visuals
+
+- Optional ItemsAdder CustomStack API bridge for all four production items; exact IDs and legacy PDC support.
+- Add isolated custom bitmap font renderer with 31 dynamic cells, pointer, combo icons, feedback and processing fill.
+- Native ActionBar default/fallback, configurable custom mode; retain existing sounds, particles and vanilla stations.
+- Asset pack delivered separately; add eight static layout/identity tests. Live resource pack and ItemsAdder qualification outstanding.
+
 # 2.0.0-RC5 — Crafting Station
 
 - Register Fletching Tables using the existing station command; automatic stage detection and typed listings.
